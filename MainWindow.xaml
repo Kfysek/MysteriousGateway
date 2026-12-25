@@ -1,0 +1,39 @@
+<Window x:Class="MysteriousGateway.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Mysterious Gateway   •   MW" Width="998" Height="616" MinWidth="720" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#090808" Foreground="#F6E5C5" FontSize="14" Icon="Gateway.ico">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="#2C201A"/><Setter Property="Foreground" Value="#FFE3A0"/><Setter Property="BorderBrush" Value="#966532"/><Setter Property="Padding" Value="12,7"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+<Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#FFE0A0"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".72"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Background" Value="#282426"/><Setter TargetName="Box" Property="Opacity" Value=".52"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ProgressBar"><Setter Property="Height" Value="13"/><Setter Property="Margin" Value="0,6,0,10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar">
+<Border BorderBrush="#977041" BorderThickness="1" Background="#080607" Padding="2" CornerRadius="5"><Grid x:Name="PART_Track"><Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left" CornerRadius="2"><Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#66FFFFFF"/><GradientStop Color="#00FFFFFF" Offset=".45"/><GradientStop Color="#77000000" Offset="1"/></LinearGradientBrush></Border.Background></Border></Border></Grid></Border>
+</ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="small" TargetType="TextBlock"><Setter Property="Foreground" Value="#C69C64"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+</Window.Resources>
+<Viewbox><Border Width="980" Height="570" BorderBrush="#87633D" BorderThickness="1" Padding="5"><Border BorderBrush="#49301E" BorderThickness="1">
+<Grid><Grid.Background><RadialGradientBrush Center=".23,.4" RadiusX=".85" RadiusY=".8"><GradientStop Color="#482018"/><GradientStop Color="#191212" Offset=".58"/><GradientStop Color="#0E0A0B" Offset="1"/></RadialGradientBrush></Grid.Background>
+<Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="59"/></Grid.RowDefinitions>
+<Grid.ColumnDefinitions><ColumnDefinition Width="510"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<StackPanel Margin="0,28,0,0">
+<TextBlock Text="◆    M Y S T E R I O U S    W O R L D    ◆" FontFamily="Georgia" Foreground="#E1B474" HorizontalAlignment="Center"/>
+<Image Source="MG-lite.png" Height="337" Margin="0,9" RenderOptions.BitmapScalingMode="HighQuality"><Image.OpacityMask><RadialGradientBrush RadiusX=".55" RadiusY=".56"><GradientStop Color="White" Offset=".79"/><GradientStop Color="Transparent" Offset="1"/></RadialGradientBrush></Image.OpacityMask></Image>
+<TextBlock x:Name="Versions" FontSize="13" TextAlignment="Center" Foreground="#D7C2A3"/>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,17"><Button x:Name="InstallButton" Click="Install" Margin="0,0,9,0">Instaluj</Button><Button x:Name="FolderButton" Click="ToolsPanel">Narzędzia</Button><Button x:Name="Updates" Click="Update" Margin="10,0">Aktualizacje</Button><Button Click="About">O programie</Button></StackPanel>
+</StackPanel>
+<Rectangle Width="1" Fill="#67452C" HorizontalAlignment="Right" Margin="0,30"/>
+<StackPanel Grid.Column="1" Margin="31,25">
+<DockPanel><Button DockPanel.Dock="Right" Click="Refresh" FontSize="12" Padding="10,4">↻  Odśwież</Button><TextBlock VerticalAlignment="Center" Text="S T A T U S   S E R W E R A" Style="{StaticResource small}"/></DockPanel>
+<TextBlock x:Name="Status" Text="Sprawdzanie…" Foreground="#DDC9A8" FontFamily="Georgia" FontSize="36" Margin="0,9,0,5"/>
+<TextBlock x:Name="Players" Foreground="#DCC8AF" Text="Gracze online   —" />
+<TextBlock Text="───────────   ◆   ───────────" Foreground="#A77B46" HorizontalAlignment="Center" Margin="0,12"/>
+<DockPanel><TextBlock DockPanel.Dock="Right" x:Name="TotalText" Foreground="#EBC070"/><TextBlock x:Name="Job" Text="Weryfikacja plików MW"/></DockPanel>
+<ProgressBar x:Name="Total" Foreground="#EBAC43"/>
+<DockPanel><TextBlock DockPanel.Dock="Right" x:Name="PartText" Foreground="#68DCC6"/><TextBlock x:Name="PartName" TextTrimming="CharacterEllipsis"/></DockPanel>
+<ProgressBar x:Name="Part" Foreground="#1AC7AD"/>
+<TextBlock x:Name="Result" FontSize="13" Foreground="#D9C6AC" Height="41" TextWrapping="Wrap"/>
+<DockPanel><CheckBox x:Name="Plugin" VerticalAlignment="Center" Foreground="#EFDDBE" Content="Uruchom z Razor Enhanced"/></DockPanel>
+<Button x:Name="Play" IsEnabled="False" Click="Launch" Margin="0,16,0,9" Height="62" FontSize="24" FontFamily="Georgia" BorderBrush="#ECC178" Content="◆    G R A J    ◆"><Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#19675B"/><GradientStop Color="#0B3633" Offset=".60"/><GradientStop Color="#071D1E" Offset="1"/></LinearGradientBrush></Button.Background></Button>
+<TextBlock x:Name="Reason" TextWrapping="Wrap" TextAlignment="Center" Foreground="#CFB690" FontSize="13"/>
+</StackPanel>
+<Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="#624328" Background="#77000000"><Grid><StackPanel VerticalAlignment="Center"><TextBlock TextAlignment="Center" Foreground="#DCB171" FontSize="12" Text="Mysterious Gateway   ◆   Nieoficjalny launcher Mysterious World   ◆   v0.5.0 Beta"/><TextBlock TextAlignment="Center" Foreground="#AF9D90" FontSize="11" Margin="0,4,0,0" Text="Ultima Online is a trademark of Electronic Arts Inc.   Copyright © Electronic Arts Inc. All rights reserved."/></StackPanel></Grid></Border>
+</Grid></Border></Border></Viewbox></Window>

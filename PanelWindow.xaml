@@ -1,0 +1,17 @@
+<Window x:Class="MysteriousGateway.PanelWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Width="490" Height="462" Background="#0C0808" Foreground="#F6DFC1" FontSize="14" MouseLeftButtonDown="MoveWindow">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#FCE4A4"/><Setter Property="FontFamily" Value="Georgia"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+<Border Name="edge" BorderThickness="1" BorderBrush="#BD8943" CornerRadius="3" Padding="16,8"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#20584F"/><GradientStop Color="#092526" Offset="1"/></LinearGradientBrush></Border.Background><ContentPresenter HorizontalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="edge" Property="BorderBrush" Value="#FFDB84"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border BorderBrush="#CA9246" BorderThickness="1" Padding="5"><Border BorderBrush="#6E4328" BorderThickness="1">
+<Grid><Grid.Background><RadialGradientBrush Center=".5,.02" RadiusX=".8" RadiusY="1"><GradientStop Color="#542115"/><GradientStop Color="#211413" Offset=".55"/><GradientStop Color="#0E090A" Offset="1"/></RadialGradientBrush></Grid.Background>
+<StackPanel Margin="29,8">
+<Image Source="MG-lite.png" Height="119" RenderOptions.BitmapScalingMode="HighQuality"><Image.OpacityMask><RadialGradientBrush RadiusX=".56" RadiusY=".56"><GradientStop Color="White" Offset=".8"/><GradientStop Color="Transparent" Offset="1"/></RadialGradientBrush></Image.OpacityMask></Image>
+<TextBlock x:Name="Heading" HorizontalAlignment="Center" FontFamily="Georgia" FontSize="25" Foreground="#F2CA80" Margin="0,4"/>
+<TextBlock Text="─────────────   ◆   ─────────────" Foreground="#B88442" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+<StackPanel x:Name="Rows" Height="144"/>
+<TextBlock x:Name="Note" FontSize="12" Foreground="#CBB6A1" Height="44" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"/>
+<Button x:Name="Confirm" IsCancel="True" IsDefault="True" Click="Finish" Width="175" Content="◆   Zamknij   ◆"/>
+</StackPanel>
+</Grid></Border></Border></Window>

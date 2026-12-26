@@ -1,9 +1,11 @@
-# Mysterious Gateway 0.5.0 • Public Beta
+# Mysterious Gateway 0.5.1 • Public Beta
 
 Nieoficjalny launcher Mysterious World. Autor KFY. Współpraca programistyczna ChatGPT (OpenAI).
 Ultima Online is a trademark of Electronic Arts Inc. Copyright © Electronic Arts Inc. All rights reserved.
 
 ## Dla gracza
+
+- **Graj**. Po uruchomieniu ClassicUO launcher pozostaje obok zegara i monitoruje serwer. Aby otworzyć kolejnego klienta, kliknij prawym przyciskiem ikonę MG i wybierz **Graj** lub przywróć okno i kliknij **Graj**. Każdy start wymaga potwierdzenia statusu „Dostępny”. Przed aktualizacją lub reinstalacją zamknij wszystkie klienty i Razor Enhanced.
 
 MG instaluje i aktualizuje Mysterious World, ClassicUO i opcjonalnie Razor Enhanced. Przed pierwszym testem zachowaj własną kopię profili i skryptów. Wersja beta nie ma podpisu cyfrowego. Pliki gry są pobierane osobno.
 
@@ -42,7 +44,7 @@ dotnet run -c Debug -p:DefineConstants=SELFTEST
 ```
 
 
-## Czysta instalacja 0.5.0
+## Czysta instalacja 0.5.1
 
 Bez wykrytej gry wybierz Instaluj i wskaż folder nadrzędny. MG utworzy katalog Mysterious World. MW i ClassicUO są wymagane. RE jest opcjonalny. AutoMap wymaga starego klienta.
 
@@ -54,7 +56,7 @@ Znane wersje paczek to MW 8.0.1 i 8.0.9, CUO 1.1.0.354 oraz RE 1.0.0.17. Odczyt 
 
 Test offline w osobnym katalogu wymaga przygotowania ../MG-OfflineCache z plikami CUO i ZIP RE, paczek MW w Downloads oraz braku ../MG-Test/Mysterious World. Symbol kompilacji INSTALLTEST jest wyłącznie do kontrolowanego testu instalacji, nigdy do wydania programu.
 
-## Diagnostyka 0.5.0
+## Diagnostyka 0.5.1
 Każde uruchomienie zapisuje osobny dziennik w %LOCALAPPDATA%\MysteriousGateway\Logs, awaryjnie w %TEMP%\MysteriousGateway\Logs. Otwórz folder przyciskiem Logi. Pliki nie są wysyłane. Mogą zawierać ścieżki i nazwy plików. Nie rejestrujemy treści odpowiedzi, danych logowania do gry ani parametrów zapytań HTTP. Przed udostępnieniem sprawdź zawartość.
 Nowa instalacja powstaje w podfolderze Mysterious World. Pliki CUO są pobierane z main/client/diff/. Test automatyczny symuluje odpowiedzi HTTP i nie potwierdza dostępności plików online.
 

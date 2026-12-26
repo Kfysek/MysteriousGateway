@@ -59,6 +59,10 @@ public partial class MainWindow
                     var menu=new System.Windows.Controls.ContextMenu();
                     var open=new System.Windows.Controls.MenuItem{Header="Otwórz Mysterious Gateway"};
                     open.Click+=(_,_)=>RestoreTray();menu.Items.Add(open);
+                    var play=new System.Windows.Controls.MenuItem{Header="Graj"};
+                    play.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=Play});
+                    play.Click+=Launch;
+                    menu.Items.Add(play);
                     var exit=new System.Windows.Controls.MenuItem{Header="Zamknij"};
                     exit.Click+=(_,_)=>{RestoreTray();Close();};menu.Items.Add(exit);
                     menu.IsOpen=true;

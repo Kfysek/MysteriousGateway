@@ -31,7 +31,7 @@ internal static class GatewayLog
                 FileName=path;try{Safety.Prune(root);}catch(Exception e){Error("Logi",e);}break;
             }catch(Exception){}
         }
-        Write($"START MG 0.5.0 • {Environment.OSVersion} • .NET {Environment.Version} • x64={Environment.Is64BitProcess}");
+        Write($"START MG 0.5.1 • {Environment.OSVersion} • .NET {Environment.Version} • x64={Environment.Is64BitProcess}");
     }
     public static void Write(string message){
         try{

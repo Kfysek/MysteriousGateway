@@ -127,6 +127,38 @@ public partial class MainWindow
         }));
         Install(this,new RoutedEventArgs());
     }
+    async Task TestLaunch(){
+        int checks=0,starts=0;
+        ready=true;
+        void SetStatus(string state){
+            current=new Shard(state,"2");
+            checkedAt=Environment.TickCount64;
+            Gate();
+        }
+        Task RefreshOnline(){checks++;SetStatus("Dostępny");return Task.CompletedTask;}
+        void Start(System.Diagnostics.ProcessStartInfo info){
+            if(info.FileName!=Client||!info.ArgumentList.Contains("mw-shard.pl"))throw new Exception("client");
+            starts++;
+        }
+        SetStatus("Dostępny");
+        await LaunchClient(RefreshOnline,Start);
+        Hide();
+        await LaunchClient(RefreshOnline,Start);
+        var pending=new TaskCompletionSource();
+        var first=LaunchClient(()=>pending.Task,Start);
+        await LaunchClient(RefreshOnline,Start);
+        SetStatus("Uruchamianie");
+        pending.SetResult();
+        await first;
+        await LaunchClient(RefreshOnline,Start);
+        foreach(var state in new[]{"Niedostępny","Brak danych"}){
+            SetStatus("Dostępny");
+            await LaunchClient(()=>{SetStatus(state);return Task.CompletedTask;},Start);
+        }
+        SetStatus("Dostępny");
+        await LaunchClient(()=>{checkedAt-=31000;return Task.CompletedTask;},Start);
+        if(checks!=2||starts!=2||launching||Play.IsEnabled)throw new Exception("launch gates");
+    }
     async Task Test()
     {
         try {
@@ -145,6 +177,11 @@ public partial class MainWindow
             ResetNews();
             File.WriteAllText("background-test.log","OK notifications, icon, updates, stale result");
             await TestSafety();
+            if(Environment.GetEnvironmentVariable("MG_LAUNCH_TEST")=="1"){
+                await TestLaunch();
+                File.WriteAllText("result.log","OK launch, hidden launch, duplicate click, status gates, alerts, safety");
+                Close();return;
+            }
             TestPanels();
             if(Environment.GetEnvironmentVariable("MG_UI_TEST")=="1"){
                 string cacheTest=Path.Combine(Path.GetTempPath(),"MG-test-"+Guid.NewGuid());
@@ -206,7 +243,7 @@ public partial class MainWindow
             bmp.Render(view);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
             using var file=File.Create("test.png");png.Save(file);
-            File.WriteAllText("result.log","OK 0.5.0 maintain/add/backup/panels MW backup/skip/cancel/custom/detection/cache/unknown/rollback + CUO diff + rollback + repair + RE 15->17 + preservation + bad hash + 404 + logs + extended + 12 checks "+Result.Text);
+            File.WriteAllText("result.log","OK 0.5.1 maintain/add/backup/panels MW backup/skip/cancel/custom/detection/cache/unknown/rollback + CUO diff + rollback + repair + RE 15->17 + preservation + bad hash + 404 + logs + extended + 12 checks "+Result.Text);
         }catch(Exception ex){File.WriteAllText("result.log",ex.ToString());}
         Close();
     }

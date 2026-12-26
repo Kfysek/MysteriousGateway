@@ -84,7 +84,7 @@ internal static partial class CleanInstall
         var data=Path.Combine(work,"game");
         Directory.CreateDirectory(data);
         using var http=new HttpClient(new HttpLog(new HttpClientHandler())){Timeout=TimeSpan.FromMinutes(90)};
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("MysteriousGateway/0.5.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("MysteriousGateway/0.5.1");
         var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         // Progress over package verification, decompression, CUO files and disk checks.
         double[] weights=[..Enumerable.Repeat(0.5,cuo.Length),12,54,1,6,options.Razor?3:0,options.Razor?3:0,10];

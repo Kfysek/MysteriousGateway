@@ -105,7 +105,7 @@ public partial class MainWindow
     }
     PanelWindow AboutWindow(){
         var w=new PanelWindow("Mysterious Gateway","Nieoficjalny launcher społeczności Mysterious World.\nProjekt niezależny od administracji serwera."){Owner=this};
-        w.Row("Wersja Lite","0.5.0 Beta");w.Row("Autor","KFY");w.Row("Współpraca programistyczna","ChatGPT (OpenAI)");
+        w.Row("Wersja Lite","0.5.1 Beta");w.Row("Autor","KFY");w.Row("Współpraca programistyczna","ChatGPT (OpenAI)");
         return w;
     }
     void About(object sender,RoutedEventArgs e)=>AboutWindow().ShowDialog();

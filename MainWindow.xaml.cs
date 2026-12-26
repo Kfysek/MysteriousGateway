@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) MysteriousGateway/0.5.0");
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) MysteriousGateway/0.5.1");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         SetupTray();
         Detect();GatewayLog.Write($"Folder {root}");
@@ -190,17 +190,29 @@ public partial class MainWindow : Window
         if(ready)_=News(generation);
 #endif
     }
-    async void Launch(object sender,RoutedEventArgs e)
+    async void Launch(object sender,RoutedEventArgs e)=>await LaunchClient(Poll,StartClient);
+
+    void StartClient(ProcessStartInfo info)
     {
-        if(!Play.IsEnabled||launching||busy)return;
+        using var game=Process.Start(info)??throw new IOException("Nie uruchomiono ClassicUO.");
+        GatewayLog.Write($"START CUO pid={game.Id} RE={Plugin.IsChecked}");
+        if(!hidden)WindowState=WindowState.Minimized;
+    }
+
+    async Task LaunchClient(Func<Task> refresh,Action<ProcessStartInfo> start)
+    {
+        if(closed||!Play.IsEnabled||launching||busy)return;
         GatewayLog.Write("GRAJ • ponowne sprawdzenie");launching=true;Gate();
         try{
-            await Poll();
-            if(diagnostic.Length>0||!current.Available||!ready||!IsVisible||busy)return;
+            await refresh();
+            if(closed||busy||!ready||Recovery.Pending)return;
+            if(diagnostic.Length>0||!current.Available||!Fresh||Environment.TickCount64-checkedAt>3000){
+                if(hidden)RestoreTray();
+                return;
+            }
             var p=new ProcessStartInfo(Client){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(Client)!};
             foreach(string a in new[]{"-ip","mw-shard.pl","-port","5001","-uopath",root,"-no_server_ping","-encryption","0","-plugins",Plugin.IsChecked==true?Razor:"","-clientversion","6.0.14.3","-reconnect","False"})p.ArgumentList.Add(a);
-            if(!Fresh||Environment.TickCount64-checkedAt>3000)return;
-            using var game=Process.Start(p);GatewayLog.Write($"START CUO pid={game?.Id} RE={Plugin.IsChecked}");Close();
+            start(p);
         }catch(Exception ex){GatewayLog.Error("START CUO",ex);MessageBox.Show(ex.Message,"Nie udało się uruchomić CUO");}
         finally{launching=false;Gate();}
     }

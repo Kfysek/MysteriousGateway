@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);MysteriousGateway-*/**;Lite-*/**</DefaultItemExcludes><Version>0.5.0</Version><ApplicationIcon>Gateway.ico</ApplicationIcon><OutputType>WinExe</OutputType>
+    <DefaultItemExcludes>$(DefaultItemExcludes);MysteriousGateway-*/**;Lite-*/**</DefaultItemExcludes><Version>0.5.1</Version><ApplicationIcon>Gateway.ico</ApplicationIcon><OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

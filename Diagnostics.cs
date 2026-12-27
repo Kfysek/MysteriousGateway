@@ -7,6 +7,12 @@ using System.Text.RegularExpressions;
 
 namespace MysteriousGateway;
 
+internal static class BuildInfo
+{
+    internal static readonly string Number=typeof(BuildInfo).Assembly.GetName().Version!.ToString(3);
+    internal static string Label=>Number+" Beta";
+}
+
 internal static class GatewayLog
 {
     static readonly object Sync=new();
@@ -31,7 +37,7 @@ internal static class GatewayLog
                 FileName=path;try{Safety.Prune(root);}catch(Exception e){Error("Logi",e);}break;
             }catch(Exception){}
         }
-        Write($"START MG 0.5.1 • {Environment.OSVersion} • .NET {Environment.Version} • x64={Environment.Is64BitProcess}");
+        Write($"START MG {BuildInfo.Label} • {Environment.OSVersion} • .NET {Environment.Version} • x64={Environment.Is64BitProcess}");
     }
     public static void Write(string message){
         try{

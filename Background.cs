@@ -105,7 +105,16 @@ public partial class MainWindow
     }
     void RestoreTray(){
         if(closed)return;
-        hidden=false;RemoveTray();WindowState=restoreTo;Show();Activate();
+        hidden=false;RemoveTray();Show();WindowState=restoreTo;
+        SetForegroundWindow(hwnd);
+        Activate();
+        if(!IsActive)Dispatcher.InvokeAsync(()=>{
+            if(!closed && !hidden && !IsActive){
+                bool previous=Topmost;
+                try{Topmost=true;Activate();}
+                finally{Topmost=previous;}
+            }
+        },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool DestroyIcon(IntPtr handle);

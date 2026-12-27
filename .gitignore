@@ -31,3 +31,4 @@ settings*.json
 *.pfx
 *.pem
 *.key
+MG-Private/

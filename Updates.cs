@@ -35,16 +35,16 @@ public partial class MainWindow
         return Package(latest.ToString(),"Lokalnie: "+(mw?.Version??"nieznana")+" • Zastąpi pliki poprawki",new Uri($"https://mw-shard.pl/download/MWShard-{latest}.exe"));
     }
     static ReleaseInfo CompareRE(XElement xml,string installed){
-        var v=Version.Parse(xml.Element("version")!.Value.Trim());
+        var package=RazorPackage.Parse(xml);
+        var v=Version.Parse(package.Version);
         if(Version.TryParse(installed,out var local)){
             if(local==v)return Same(v.ToString(),"Zainstalowano najnowszą wersję");
             if(local>v)return new(v.ToString(),"Lokalna wersja jest nowsza");
         }
-        var url=new Uri(xml.Element("url")!.Value.Trim());
-        if(url.AbsoluteUri!=$"https://github.com/UltimaTools/RazorEnhanced/releases/download/v{v}/RazorEnhanced-{v}.zip")throw new InvalidDataException("Nieznany adres paczki RE");
+        var url=new Uri(package.Url);
         return Package(v.ToString(),"Lokalnie: "+installed,url);
     }
-    async Task<ReleaseInfo> LatestRE()=>CompareRE(XElement.Parse(await Http.GetStringAsync(Repo+"UltimaTools/razorenhanced.github.io/main/RazorEnhancedAutoUpdater.xml")),VersionOf(Razor));
+    async Task<ReleaseInfo> LatestRE()=>CompareRE(XElement.Parse(await Http.GetStringAsync(RazorPackage.Manifest)),VersionOf(Razor));
     async Task<ReleaseInfo> LatestCUO()=>await CompareCUO(XElement.Parse(await Http.GetStringAsync(CUOBase+"win-x64_manifest.xml")));
     async Task<ReleaseInfo> CompareCUO(XElement xml){
         var release=xml.Elements("release").Single(x=>bool.Parse(x.Attribute("latest")!.Value)&&!bool.Parse(x.Attribute("beta")!.Value));
@@ -105,7 +105,7 @@ public partial class MainWindow
     }
     PanelWindow AboutWindow(){
         var w=new PanelWindow("Mysterious Gateway","Nieoficjalny launcher społeczności Mysterious World.\nProjekt niezależny od administracji serwera."){Owner=this};
-        w.Row("Wersja Lite","0.5.1 Beta");w.Row("Autor","KFY");w.Row("Współpraca programistyczna","ChatGPT (OpenAI)");
+        w.Row("Wersja Lite",BuildInfo.Label);w.Row("Autor","KFY");w.Row("Współpraca programistyczna","ChatGPT (OpenAI)");
         return w;
     }
     void About(object sender,RoutedEventArgs e)=>AboutWindow().ShowDialog();
@@ -133,6 +133,7 @@ public partial class MainWindow
         try{
             CheckClosed();
             var files=info.Files!;
+            string? reHash=re?await new RazorPackage(info.Version).HashAsync(transport,limit.Token):null;
             await using(var output=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,true)){
                 using var archive=files[0].Hash!=null?new ZipArchive(output,ZipArchiveMode.Create,true):null;
                 for(int index=0;index<files.Length;index++){
@@ -189,7 +190,7 @@ public partial class MainWindow
                         Job.Text="Zainstalowano poprawkę MW "+state.Version;
                     }else await Task.Run(()=>{
                         if(cuo)ApplyCUO(tmp,folder,files,info.Manifest!,limit.Token);
-                        else ApplyRE(tmp,target,info.Version,limit.Token);
+                        else ApplyRE(tmp,target,info.Version,limit.Token,reHash);
                     });
                 }
                 finally{w.Closing-=Wait;}

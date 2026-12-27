@@ -1,7 +1,13 @@
-# Mysterious Gateway 0.5.1 • Public Beta
+# Mysterious Gateway 0.5.2 • Public Beta
 
 Nieoficjalny launcher Mysterious World. Autor KFY. Współpraca programistyczna ChatGPT (OpenAI).
 Ultima Online is a trademark of Electronic Arts Inc. Copyright © Electronic Arts Inc. All rights reserved.
+
+## Zmiany w 0.5.2
+
+MG zaczyna od sprawdzenia statusu MW. Po błędzie sieci lub przekroczeniu czasu oczekiwania ponawia próbę raz po 750 ms. Sprawdzanie aktualizacji w tle czeka na zakończenie odczytu. Kliknięcie ikony obok zegara przywraca okno i prosi Windows o przeniesienie go na pierwszy plan.
+
+Przy instalacji online MG odczytuje wersję RE z manifestu UltimaTools. Dla 1.0.0.17 korzysta z zapisanej sumy SHA-256. Dla nowszych paczek sprawdza sumę publikowaną przez GitHub dla pliku wydania. Brak sumy lub niezgodność wstrzymuje instalację i aktualizację. Przy braku połączenia z manifestem można wykorzystać lokalny ZIP 1.0.0.17, o ile instalacja nie wymaga ponownego pobrania.
 
 ## Dla gracza
 
@@ -44,7 +50,7 @@ dotnet run -c Debug -p:DefineConstants=SELFTEST
 ```
 
 
-## Czysta instalacja 0.5.1
+## Czysta instalacja 0.5.2
 
 Bez wykrytej gry wybierz Instaluj i wskaż folder nadrzędny. MG utworzy katalog Mysterious World. MW i ClassicUO są wymagane. RE jest opcjonalny. AutoMap wymaga starego klienta.
 
@@ -52,11 +58,11 @@ Po wykryciu gry przycisk Instaluj oferuje Doinstaluj oraz Reinstaluj w bieżący
 
 W Narzędziach możesz sprawdzić ścieżkę, zmienić folder gry, zweryfikować pliki i otworzyć logi.
 
-Znane wersje paczek to MW 8.0.1 i 8.0.9, CUO 1.1.0.354 oraz RE 1.0.0.17. Odczyt działa dla konkretnych sum SHA-256 z Layout.json, CUO.json oraz CleanInstall.cs. Dla nowszych poprawek MW instalator odczytuje listę plików z paczki. Pliki można umieścić w podfolderze Paczki obok EXE (pliki CUO luzem według CUO.json). Domyślnie MG sprawdza też Downloads i katalog tymczasowy. Reinstalacja zawsze pobiera wybrane składniki ponownie. MG sprząta własne paczki tymczasowe, zachowuje pliki użytkownika w Pobranych. Testy wykonano na wersjach lokalnych. Trzeba zweryfikować adresy plików CUO na żywo. Brak pliku lub niezgodność sum zatrzyma proces. Nie wyłączaj kontroli sum.
+Znane wersje paczek to MW 8.0.1 i 8.0.9, CUO 1.1.0.354 oraz RE 1.0.0.17. Odczyt działa dla konkretnych sum SHA-256 z Layout.json, CUO.json oraz RazorPackage.cs. Dla nowszych poprawek MW instalator odczytuje listę plików z paczki. Pliki można umieścić w podfolderze Paczki obok EXE (pliki CUO luzem według CUO.json). Domyślnie MG sprawdza też Downloads i katalog tymczasowy. Reinstalacja zawsze pobiera wybrane składniki ponownie. MG sprząta własne paczki tymczasowe, zachowuje pliki użytkownika w Pobranych. Testy wykonano na wersjach lokalnych. Trzeba zweryfikować adresy plików CUO na żywo. Brak pliku lub niezgodność sum zatrzyma proces. Nie wyłączaj kontroli sum.
 
 Test offline w osobnym katalogu wymaga przygotowania ../MG-OfflineCache z plikami CUO i ZIP RE, paczek MW w Downloads oraz braku ../MG-Test/Mysterious World. Symbol kompilacji INSTALLTEST jest wyłącznie do kontrolowanego testu instalacji, nigdy do wydania programu.
 
-## Diagnostyka 0.5.1
+## Diagnostyka 0.5.2
 Każde uruchomienie zapisuje osobny dziennik w %LOCALAPPDATA%\MysteriousGateway\Logs, awaryjnie w %TEMP%\MysteriousGateway\Logs. Otwórz folder przyciskiem Logi. Pliki nie są wysyłane. Mogą zawierać ścieżki i nazwy plików. Nie rejestrujemy treści odpowiedzi, danych logowania do gry ani parametrów zapytań HTTP. Przed udostępnieniem sprawdź zawartość.
 Nowa instalacja powstaje w podfolderze Mysterious World. Pliki CUO są pobierane z main/client/diff/. Test automatyczny symuluje odpowiedzi HTTP i nie potwierdza dostępności plików online.
 
@@ -84,3 +90,17 @@ W zgłoszeniu podaj wersję Windows i MG, sposób odtworzenia usterki oraz komun
 ## Licencja
 
 Kod Mysterious Gateway jest dostępny na licencji MIT (plik LICENSE). Projekt nie obejmuje praw do znaków towarowych, plików gry ani programów zewnętrznych. Pliki JSON i SHA-256 zawierają metadane potrzebne do rozpoznawania paczek.
+
+## GitHub i testy bez plików gry
+
+Numer programu ustawia element `Version` w MysteriousGateway.csproj. W PowerShell w katalogu repozytorium:
+
+~~~powershell
+dotnet run --project Checks -c Release
+.\SendToGitHub.ps1 -Preview
+.\SendToGitHub.ps1 -Message "Opis zmian"
+~~~
+
+Skrypt obsługuje gałąź main w Kfysek/MysteriousGateway. Wyświetla zmienione i nowe pliki kodu w katalogu głównym, projekt testów, README, .gitignore, skrypt i workflow Lite. Pozostałe pliki obsłuż w GitHub Desktop. Po wpisaniu TAK uruchamia testy i kompilację, tworzy commit i wykonuje push. Wymaga działającego logowania do GitHuba w Git. Jeśli push nie powiedzie się po utworzeniu commitu, użyj Push origin w GitHub Desktop.
+
+Po pushu na main, przy pull requeście do main lub ręcznym uruchomieniu w Actions workflow Lite testuje kod i buduje wersję Windows x64. W zakończonym przebiegu w sekcji Artifacts dostępne jest archiwum z samym EXE. Publikacja w Releases pozostaje osobnym krokiem.

@@ -29,14 +29,18 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) MysteriousGateway/0.5.1");
+        Footer.Text+=BuildInfo.Label;
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) MysteriousGateway/{BuildInfo.Number}");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         SetupTray();
-        Detect();GatewayLog.Write($"Folder {root}");
 #if SELFTEST
+        Detect();
         Loaded+=async (_,_)=> await Test();
 #else
-        Loaded+=async (_,_)=>{timer.Start();await Task.WhenAll(Poll(),VerifyFiles(false));};
+        Loaded+=async (_,_)=>{timer.Start();
+            var status=Poll();
+            Detect();GatewayLog.Write($"Folder {root}");
+            await Task.WhenAll(status,VerifyFiles(false));};
         timer.Tick+=async (_,_)=>{
             Gate();
             var elapsed=Environment.TickCount64-checkedAt;
@@ -113,7 +117,7 @@ public partial class MainWindow : Window
         try{Directory.CreateDirectory(Path.GetDirectoryName(Pref)!);File.WriteAllText(Pref,root);}catch(Exception){MessageBox.Show("Nie udało się zapisać wybranej ścieżki.");}
         await VerifyFiles(false);
     }
-    static string VersionOf(string file)=>File.Exists(file)?FileVersionInfo.GetVersionInfo(file).FileVersion??"?":"brak";
+    internal static string VersionOf(string file)=>File.Exists(file)?FileVersionInfo.GetVersionInfo(file).FileVersion??"?":"brak";
     async void CheckFiles(object sender,RoutedEventArgs e)=>await VerifyFiles();
     void ShowMW(MWState state,bool cached){
         mw=state;
@@ -187,7 +191,10 @@ public partial class MainWindow : Window
             dialog.ShowDialog();
             if(open){Update(this,new RoutedEventArgs());return;}
         }
-        if(ready)_=News(generation);
+        if(ready){
+            if(refreshTask is {IsCompleted:false} status)await status;
+            if(!closed && generation==scanGeneration && ready)_=News(generation);
+        }
 #endif
     }
     async void Launch(object sender,RoutedEventArgs e)=>await LaunchClient(Poll,StartClient);

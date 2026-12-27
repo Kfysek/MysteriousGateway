@@ -47,7 +47,9 @@ public record Shard(string State, string Count)
     public static async Task<(Shard status,string detail)> Read(HttpClient http)
     {
         string error="";
-        foreach(string path in new[]{"","index.php?exec=show_download"}){
+        for(int attempt=0;attempt<2;attempt++){
+            string path=attempt==0?"":"index.php?exec=show_download";
+            if(attempt>0)await Task.Delay(750);
             try{
                 using var req=new HttpRequestMessage(HttpMethod.Get,"https://mw-shard.pl/"+path+(path.Contains('?')?"&":"?")+"mg_refresh="+Guid.NewGuid().ToString("N"));
                 req.Headers.CacheControl=new(){NoCache=true,NoStore=true,MaxAge=TimeSpan.Zero};
@@ -71,8 +73,8 @@ public record Shard(string State, string Count)
                 if(status.State!=Unknown)return (status with { Age=res.Headers.Age??TimeSpan.Zero },"");
                 error="Nie rozpoznano statusu w tabeli MW.";
                 if(html.Contains("Status",StringComparison.OrdinalIgnoreCase))break;
-            }catch(TaskCanceledException){error="Strona MW nie odpowiedziała w ciągu 10 s.";break;}
-            catch(HttpRequestException ex){error="Połączenie z MW • "+ex.HttpRequestError;break;}
+            }catch(TaskCanceledException){error="Strona MW nie odpowiedziała w ciągu 10 s.";continue;}
+            catch(HttpRequestException ex){error="Połączenie z MW • "+ex.HttpRequestError;continue;}
             catch(Exception ex){error="Odczyt MW • "+ex.GetType().Name;break;}
         }
         return (new(Unknown,"—"),error);

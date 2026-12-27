@@ -243,7 +243,7 @@ public partial class MainWindow
             bmp.Render(view);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
             using var file=File.Create("test.png");png.Save(file);
-            File.WriteAllText("result.log","OK 0.5.1 maintain/add/backup/panels MW backup/skip/cancel/custom/detection/cache/unknown/rollback + CUO diff + rollback + repair + RE 15->17 + preservation + bad hash + 404 + logs + extended + 12 checks "+Result.Text);
+            File.WriteAllText("result.log","OK "+BuildInfo.Label+" maintain/add/backup/panels MW backup/skip/cancel/custom/detection/cache/unknown/rollback + CUO diff + rollback + repair + RE 15->17 + preservation + bad hash + 404 + logs + extended + 12 checks "+Result.Text);
         }catch(Exception ex){File.WriteAllText("result.log",ex.ToString());}
         Close();
     }

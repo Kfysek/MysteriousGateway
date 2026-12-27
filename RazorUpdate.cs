@@ -13,12 +13,13 @@ public partial class MainWindow
             if(running.Length>0)throw new IOException("Zamknij ClassicUO i Razor Enhanced, a potem ponów aktualizację.");
         }
     }
-    static void ApplyRE(string archive,string exe,string version,CancellationToken token){
+    static void ApplyRE(string archive,string exe,string version,CancellationToken token,string? expected=null){
         string live=Path.GetDirectoryName(exe)!;
         string stage=live+".new-"+Guid.NewGuid(),backup=live+".old-"+Guid.NewGuid();
         GatewayLog.Write($"RE {VersionOf(exe)} -> {version} cel {live}");
         using var input=File.OpenRead(archive);
-        if(version=="1.0.0.17" && Convert.ToHexString(SHA256.HashData(input))!="48EEB208B6A2E30364F981E7B5B8DBE863DD281755DC803A15314A9B83E8DC1C")
+        if(version==RazorPackage.Baseline)expected=RazorPackage.KnownHash;
+        if(expected==null || Convert.ToHexString(SHA256.HashData(input))!=expected)
             throw new InvalidDataException("Niezgodna suma SHA-256 paczki RE.");
         input.Position=0;
         try{

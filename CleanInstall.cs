@@ -84,7 +84,7 @@ internal static partial class CleanInstall
         var data=Path.Combine(work,"game");
         Directory.CreateDirectory(data);
         using var http=new HttpClient(new HttpLog(new HttpClientHandler())){Timeout=TimeSpan.FromMinutes(90)};
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("MysteriousGateway/0.5.1");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"MysteriousGateway/{BuildInfo.Number}");
         var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         // Progress over package verification, decompression, CUO files and disk checks.
         double[] weights=[..Enumerable.Repeat(0.5,cuo.Length),12,54,1,6,options.Razor?3:0,options.Razor?3:0,10];
@@ -222,8 +222,17 @@ internal static partial class CleanInstall
             }
             if(options.AddOnly)completed=4;
             if(options.Razor){
-                const string zipName="RazorEnhanced-1.0.0.17.zip",reHash="48EEB208B6A2E30364F981E7B5B8DBE863DD281755DC803A15314A9B83E8DC1C";
-                string source=await Obtain(zipName,reHash,"https://github.com/UltimaTools/RazorEnhanced/releases/download/v1.0.0.17/"+zipName);
+                Tick("Sprawdzam wersję","Razor Enhanced");
+                RazorPackage package;
+                try{package=await RazorPackage.Resolve(http,options.Offline!=null,cancel);}
+                catch(Exception e) when((e is HttpRequestException or TaskCanceledException) &&
+                    !cancel.IsCancellationRequested && !options.OnlineOnly){
+                    package=new(RazorPackage.Baseline);
+                    if(!Locations(options).Any(d=>d!=null&&File.Exists(Path.Combine(d,package.Name))))throw;
+                    GatewayLog.Write("RE: brak manifestu, sprawdzam lokalną paczkę "+package.Name);
+                }
+                string zipName=package.Name,reHash=await package.HashAsync(http,cancel);
+                string source=await Obtain(zipName,reHash,package.Url);
                 string re=Path.Combine(client,"Data","Plugins","RazorEnhanced");
                 using var file=File.OpenRead(source);
                 if(Hash(file)!=reHash)throw new InvalidDataException(zipName);
@@ -239,7 +248,7 @@ internal static partial class CleanInstall
                     if(output.Length!=item.Length)throw new InvalidDataException(item.FullName);
                     if(i%20==0)Tick("Razor Enhanced",item.Name,100d*i/zip.Entries.Count);
                 }
-                if(!File.Exists(Path.Combine(re,"RazorEnhanced.exe")))throw new InvalidDataException(zipName);
+                if(MainWindow.VersionOf(Path.Combine(re,"RazorEnhanced.exe"))!=package.Version)throw new InvalidDataException(zipName);
                 completed++;
             }
             int verified=0;

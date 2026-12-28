@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     static readonly string Pref=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MysteriousGateway","folder.txt");
     string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Ultima Online - MW Shard");
     string Client=>Path.Combine(root,"ClassicUO","ClassicUO.exe");
-    string Razor=>Path.Combine(root,"ClassicUO","Data","Plugins","RazorEnhanced","RazorEnhanced.exe");
+    string Razor=>Path.Combine(InstallPaths.RazorFolder(root),"RazorEnhanced.exe");
     string diagnostic="";
     bool busy,polling,launching,ready;
     long checkedAt;
@@ -138,6 +138,7 @@ public partial class MainWindow : Window
             bool hadPlugin=Plugin.IsEnabled && Plugin.IsChecked==true;
             Versions.Text=$"ClassicUO   {VersionOf(Client)}     ◆     Razor Enhanced   {VersionOf(Razor)}";
             Plugin.IsEnabled=File.Exists(Razor);
+            GatewayLog.Write($"RE ścieżka {Razor} obecny={Plugin.IsEnabled}");
             Plugin.IsChecked=Plugin.IsEnabled&&(!force||hadPlugin);
             Total.Value=Part.Value=0;TotalText.Text=PartText.Text="0%";PartName.Text="";Job.Text="Weryfikacja plików MW";
             if(!LooksLikeMW(root)){Result.Text="Wybierz folder gry lub zainstaluj MW.";return;}

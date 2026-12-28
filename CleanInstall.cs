@@ -33,11 +33,7 @@ internal static partial class CleanInstall
         "Old"=>o.Old||o.Map,"UOAM"=>o.Map,"Easy"=>o.Easy,
         "Other"=>!f.name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase),_=>false
     };
-    static string Safe(string folder,string name){
-        var path=Path.GetFullPath(Path.Combine(folder,name));
-        if(!path.StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||name.Contains(':')||Path.IsPathRooted(name))throw new InvalidDataException("Błędna ścieżka archiwum");
-        return path;
-    }
+    static string Safe(string folder,string name)=>InstallPaths.ArchiveFile(folder,name);
     static string Hash(Stream stream)=>Convert.ToHexString(SHA256.HashData(stream));
     static string FileHash(string file){using var s=File.OpenRead(file);return Hash(s);}
     static bool Extra(Entry f)=>f.group is "Old" or "Easy" or "UOAM";

@@ -36,9 +36,9 @@ public partial class MainWindow
 
     static string? Discover(string? saved,IEnumerable<string> paths)
     {
-        if(!string.IsNullOrWhiteSpace(saved)&&LooksLikeMW(saved))return saved;
+        if(!string.IsNullOrWhiteSpace(saved)&&LooksLikeMW(saved))return Path.TrimEndingDirectorySeparator(Path.GetFullPath(saved));
         foreach(var candidate in paths.Distinct(StringComparer.OrdinalIgnoreCase)){
-            if(LooksLikeMW(candidate))return candidate;
+            if(LooksLikeMW(candidate))return Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate));
         }
         return null;
     }

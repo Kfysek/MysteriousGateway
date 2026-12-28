@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace MysteriousGateway;
 public partial class MainWindow
 {
-    const string PluginDir=@"ClassicUO\Data\Plugins\RazorEnhanced";
+    const string PluginDir=InstallPaths.DefaultPlugin;
     static readonly string[] Keep=[@"ClassicUO\Data\Profiles",@"ClassicUO\settings.json",PluginDir+@"\Scripts",PluginDir+@"\Profiles",PluginDir+@"\Config",PluginDir+@"\Backup",PluginDir+@"\Data",PluginDir+@"\Settings",PluginDir+@"\Macros"];
     static bool Under(string path,string parent)=>path.Equals(parent,StringComparison.OrdinalIgnoreCase)||path.StartsWith(parent+@"\",StringComparison.OrdinalIgnoreCase);
     static void CheckPath(string root,string relative){
@@ -28,9 +28,11 @@ public partial class MainWindow
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);File.Copy(from,dest);
             }
         }
-        if(snapshot)foreach(var path in Keep)CopyUser(path);
+        string plugin=Path.GetRelativePath(live,InstallPaths.RazorFolder(live));
+        string MapPlugin(string rel)=>Under(rel,PluginDir)?plugin+rel[PluginDir.Length..]:rel;
+        if(snapshot)foreach(var path in Keep)CopyUser(MapPlugin(path));
         bool Newer(string rel){
-            string a=Path.Combine(live,rel),b=Path.Combine(source,rel);
+            string a=Path.Combine(live,MapPlugin(rel)),b=Path.Combine(source,rel);
             return File.Exists(a)&&File.Exists(b)&&Version.TryParse(VersionOf(a),out var local)&&Version.TryParse(VersionOf(b),out var next)&&local>next;
         }
         bool newerCUO=Newer(@"ClassicUO\ClassicUO.exe"),newerRE=Newer(PluginDir+@"\RazorEnhanced.exe");
@@ -43,15 +45,15 @@ public partial class MainWindow
         try{
             foreach(var src in Directory.EnumerateFiles(source,"*",SearchOption.AllDirectories).OrderBy(f=>Path.GetFileName(f)==MWState.Name)){
                 cancel.ThrowIfCancellationRequested();
-                string rel=Path.GetRelativePath(source,src),dest=Path.Combine(live,rel);
-                CheckPath(live,rel);
+                string rel=Path.GetRelativePath(source,src),mapped=MapPlugin(rel),dest=Path.Combine(live,mapped);
+                CheckPath(live,mapped);
                 if(newerRE&&Under(rel,PluginDir)||newerCUO&&Path.GetDirectoryName(rel)=="ClassicUO")continue;
                 bool exists=File.Exists(dest);
                 if(exists&&(add||Keep.Any(k=>Under(rel,k))||Under(rel,PluginDir)&&Path.GetExtension(rel).ToLowerInvariant() is ".json" or ".ini" or ".db" or ".config"))continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 string? old=null;
                 if(exists){
-                    old=Path.Combine(backups,"Poprzednie",rel);
+                    old=Path.Combine(backups,"Poprzednie",mapped);
                     Directory.CreateDirectory(Path.GetDirectoryName(old)!);
                     tx.Before(dest,src,old);
                     File.Replace(src,dest,old);

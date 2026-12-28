@@ -34,7 +34,7 @@ public partial class MainWindow
         Directory.CreateDirectory(dir);
         try{
             string Source(int n)=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","MWShard-8.0."+n+".exe");
-            void Apply(int n,Func<string[],bool>? confirm=null)=>CleanInstall.Patch(Source(n),"8.0."+n,dir,_=>{},default,()=>{},confirm??(_=>throw new Exception("unexpected backup")));
+            void Apply(int n,Func<string[],bool>? confirm=null)=>CleanInstall.Patch(Source(n),"8.0."+n,dir+Path.DirectorySeparatorChar,_=>{},default,()=>{},confirm??(_=>throw new Exception("unexpected backup")));
             await Task.Run(()=>Apply(8));
             string map=Path.Combine(dir,"map1.mul"),cliloc=Path.Combine(dir,"Cliloc.enu");
             var before=File.ReadAllBytes(cliloc);

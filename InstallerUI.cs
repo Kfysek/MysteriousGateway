@@ -13,18 +13,21 @@ public partial class MainWindow
         if(busy||launching)return;
         bool exists=LooksLikeMW(root),add=false;
         if(exists){
-            var menu=new PanelWindow("Instalacja","Profile, ustawienia i skrypty pozostaną na miejscu.\nZamknij grę i Razor Enhanced przed rozpoczęciem."){Owner=this};
+            var menu=new PanelWindow("Instalacja","Profile, ustawienia i skrypty pozostaną na miejscu.\nZamknij grę i Razor Enhanced przed rozpoczęciem."){Owner=this,Height=550};
+            menu.Rows.Height=230;
             int mode=0;
             void Choice(string label,string hint,int value){
-                var button=new Button{Content=label,Width=205,Margin=new Thickness(0,3,0,2)};
+                var button=new Button{Content=label,Width=310,Margin=new Thickness(0,3,0,2)};
                 button.Click+=(_,_)=>{mode=value;menu.Close();};
                 menu.Rows.Children.Add(button);
                 menu.Rows.Children.Add(new TextBlock{Text=hint,HorizontalAlignment=HorizontalAlignment.Center,Foreground=Brushes.Wheat,FontSize=12,Margin=new Thickness(0,0,0,6)});
             }
             Choice("Doinstaluj","Dodaj brakujące składniki do obecnej gry",1);
             Choice("Reinstaluj","Ponownie zainstaluj grę w tym samym folderze",2);
+            Choice("Instaluj w innym folderze","Utwórz osobną instalację bez zmiany poprzedniej",3);
             menu.ShowDialog();if(mode==0)return;
             add=mode==1;
+            if(mode==3)exists=false;
         }
         string action=add?"Doinstaluj":exists?"Reinstaluj":"Zainstaluj";
         var panel=new PanelWindow(action,exists?root:"Wybierz folder nadrzędny. MG utworzy w nim katalog Mysterious World."){Owner=this,Height=544};
@@ -63,6 +66,11 @@ public partial class MainWindow
             var pick=new OpenFolderDialog{Title="Wybierz folder nadrzędny dla Mysterious World"};
             if(pick.ShowDialog(this)!=true)return;
             parent=pick.FolderName;
+            string target=Path.Combine(parent,"Mysterious World");
+            if(Directory.Exists(target)||File.Exists(target)||Under(target,Path.TrimEndingDirectorySeparator(root))){
+                MessageBox.Show(this,"Wybierz inny folder nadrzędny poza obecną grą. Katalog docelowy musi być nowy.\n"+target);
+                return;
+            }
         }
         bool snapshot=copy?.IsChecked==true;
         var options=new CleanInstall.Options(parent,razor.IsChecked==true&&(!add||!hasRE),old.IsChecked==true&&(!add||!hasOld),map.IsChecked==true&&(!add||!hasMap),easy.IsChecked==true&&(!add||!hasEasy),OnlineOnly:exists&&!add,AddOnly:add);

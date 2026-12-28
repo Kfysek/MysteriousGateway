@@ -39,8 +39,9 @@ public partial class MainWindow
             }
             File.WriteAllText(Client,"old");
             string settings=Path.Combine(folder,"settings.json");
-            Directory.CreateDirectory(Path.GetDirectoryName(Razor)!);
-            File.WriteAllText(Razor,"plugin");
+            string pluginFile=Razor;
+            Directory.CreateDirectory(Path.GetDirectoryName(pluginFile)!);
+            File.WriteAllText(pluginFile,"plugin");
             File.WriteAllText(settings,"custom");
             var release=await CompareCUO(xml);
             if(release.Files?.Length!=2)throw new Exception("CUO diff");
@@ -56,7 +57,7 @@ public partial class MainWindow
             if(File.ReadAllText(Client)!="old"||!button.IsEnabled)throw new Exception("rollback");
             Directory.Delete(blocked);
             await Save(win,button,release,row,http);
-            if(handler.Count!=4||!(await CompareCUO(xml)).Current||File.ReadAllText(settings)!="custom"||File.ReadAllText(Razor)!="plugin")throw new Exception("CUO repair");
+            if(handler.Count!=4||!(await CompareCUO(xml)).Current||File.ReadAllText(settings)!="custom"||File.ReadAllText(pluginFile)!="plugin")throw new Exception("CUO repair");
             win.Close();
         }finally{string temp=root;root=original;CleanRE(temp);}
     }

@@ -1,7 +1,11 @@
-# Mysterious Gateway 0.5.2 • Public Beta
+# Mysterious Gateway 0.5.3 • Public Beta
 
 Nieoficjalny launcher Mysterious World. Autor KFY. Współpraca programistyczna ChatGPT (OpenAI).
 Ultima Online is a trademark of Electronic Arts Inc. Copyright © Electronic Arts Inc. All rights reserved.
+
+## Zmiany w 0.5.3
+
+Poprawiono instalowanie patcha MW w katalogach ze znakiem ukośnika na końcu ścieżki. MG sprawdza plik RazorEnhanced.exe i jego wewnętrzną nazwę w bezpośrednich podfolderach ClassicUO\Data\Plugins. Folder może nazywać się np. RE lub Razor. MG wybiera poprawną instalację w RazorEnhanced, a w dalszej kolejności najwyższą wersję z metadanych programu. Pomija foldery oznaczone jako kopie zapasowe. Aktualizacja zachowuje nazwę folderu.
 
 ## Zmiany w 0.5.2
 
@@ -50,11 +54,11 @@ dotnet run -c Debug -p:DefineConstants=SELFTEST
 ```
 
 
-## Czysta instalacja 0.5.2
+## Czysta instalacja
 
 Bez wykrytej gry wybierz Instaluj i wskaż folder nadrzędny. MG utworzy katalog Mysterious World. MW i ClassicUO są wymagane. RE jest opcjonalny. AutoMap wymaga starego klienta.
 
-Po wykryciu gry przycisk Instaluj oferuje Doinstaluj oraz Reinstaluj w bieżącym katalogu. Doinstalowanie zachowuje istniejące pliki. RE można dodać z samej paczki RE. Przy rozpakowaniu MW 8.0.1 MG zachowuje około 4 MB plików starego klienta, UOAM i EasyUO w %LOCALAPPDATA%\MysteriousGateway\Components\8.0.1. Doinstaluj sprawdza ich sumy SHA-256. Przy braku zgodnych kopii potrzebna jest paczka podstawowa. Odznaczenie starego klienta odznacza też UOAM. Reinstalacja zostawia pominięte dodatki, profile, ustawienia CUO i skrypty RE. Dodatkową kopię danych lokalnych w MG-Backup można wyłączyć. Zmienione zastępowane pliki trafiają do podfolderu Poprzednie. Zewnętrzne profile pozostają w swoim dotychczasowym miejscu. Nie udostępniaj kopii profili i ustawień.
+Po wykryciu gry przycisk Instaluj oferuje Doinstaluj oraz Reinstaluj w bieżącym katalogu. Opcja „Instaluj w innym folderze” tworzy oddzielną instalację bez kopiowania profili. MG przełącza się na nią po udanej instalacji. Doinstalowanie zachowuje istniejące pliki. RE można dodać z samej paczki RE. Przy rozpakowaniu MW 8.0.1 MG zachowuje około 4 MB plików starego klienta, UOAM i EasyUO w %LOCALAPPDATA%\MysteriousGateway\Components\8.0.1. Doinstaluj sprawdza ich sumy SHA-256. Przy braku zgodnych kopii potrzebna jest paczka podstawowa. Odznaczenie starego klienta odznacza też UOAM. Reinstalacja zostawia pominięte dodatki, profile, ustawienia CUO i skrypty RE. Dodatkową kopię danych lokalnych w MG-Backup można wyłączyć. Zmienione zastępowane pliki trafiają do podfolderu Poprzednie. Zewnętrzne profile pozostają w swoim dotychczasowym miejscu. Nie udostępniaj kopii profili i ustawień.
 
 W Narzędziach możesz sprawdzić ścieżkę, zmienić folder gry, zweryfikować pliki i otworzyć logi.
 
@@ -62,7 +66,7 @@ Znane wersje paczek to MW 8.0.1 i 8.0.9, CUO 1.1.0.354 oraz RE 1.0.0.17. Odczyt 
 
 Test offline w osobnym katalogu wymaga przygotowania ../MG-OfflineCache z plikami CUO i ZIP RE, paczek MW w Downloads oraz braku ../MG-Test/Mysterious World. Symbol kompilacji INSTALLTEST jest wyłącznie do kontrolowanego testu instalacji, nigdy do wydania programu.
 
-## Diagnostyka 0.5.2
+## Diagnostyka
 Każde uruchomienie zapisuje osobny dziennik w %LOCALAPPDATA%\MysteriousGateway\Logs, awaryjnie w %TEMP%\MysteriousGateway\Logs. Otwórz folder przyciskiem Logi. Pliki nie są wysyłane. Mogą zawierać ścieżki i nazwy plików. Nie rejestrujemy treści odpowiedzi, danych logowania do gry ani parametrów zapytań HTTP. Przed udostępnieniem sprawdź zawartość.
 Nowa instalacja powstaje w podfolderze Mysterious World. Pliki CUO są pobierane z main/client/diff/. Test automatyczny symuluje odpowiedzi HTTP i nie potwierdza dostępności plików online.
 

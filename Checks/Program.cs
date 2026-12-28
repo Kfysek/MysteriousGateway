@@ -2,6 +2,45 @@ using MysteriousGateway;
 using System.Net;
 using System.Text.Json;
 
+var temp=Directory.CreateTempSubdirectory("MG-Paths-");
+try{
+    var root=Path.Combine(temp.FullName,"UOMW");
+    foreach(var folder in new[]{root,root+"\\",root+"/"}){
+        if(InstallPaths.ArchiveFile(folder,"map1.mul")!=Path.Combine(root,"map1.mul"))
+            throw new Exception("Path normalization");
+        foreach(var name in new[]{@"..\UOMW-other\map1.mul",@"C:\map1.mul",@"\map1.mul","file:stream","..","."}){
+            try{InstallPaths.ArchiveFile(folder,name);throw new Exception("Unsafe path: "+name);}
+            catch(InvalidDataException){}
+        }
+    }
+    var standard=Path.Combine(root,InstallPaths.DefaultPlugin);
+    string plugins=Path.GetDirectoryName(standard)!;
+    string Folder(string name)=>Directory.CreateDirectory(Path.Combine(plugins,name)).FullName;
+    File.WriteAllText(Path.Combine(Folder("Razor"),"Razor.exe"),"classic");
+    File.Copy(typeof(Program).Assembly.Location,Path.Combine(Folder("Fake"),"RazorEnhanced.exe"));
+    File.WriteAllText(Path.Combine(Folder("Broken"),"RazorEnhanced.exe"),"bad");
+    if(InstallPaths.RazorFolder(root)!=standard)throw new Exception("False RE detection");
+    var versions=new Dictionary<string,Version>();
+    string Find()=>InstallPaths.FindPlugin(root,path=>versions.GetValueOrDefault(path));
+    versions[Folder("RE.old-1234")]=new(9,0);
+    versions[Folder(@"Backup\RE")]=new(9,0);
+    if(Find()!=standard)throw new Exception("RE backup");
+    foreach(string name in new[]{"RE","Razor","RazorEnhamced1.0.0.17","RazorEnhanced10.0.0.3","Asystent MW"}){
+        string path=Folder(name);
+        versions[path]=new(1,0,0,17);
+        if(Find()!=path)throw new Exception("Missing "+name);
+        versions.Remove(path);
+    }
+    versions[Folder("RazorEnhanced10.0.0.3")]=new(1,0,0,3);
+    versions[Folder("RE")]=new(1,0,0,17);
+    if(Find()!=Folder("RE"))throw new Exception("RE version");
+    versions[standard]=new(1,0,0,1);
+    if(Find()!=standard)throw new Exception("RE default");
+    File.WriteAllText(Path.Combine(Folder("RazorEnhanced"),"RazorEnhanced.exe"),"bad");
+    if(InstallPaths.RazorFolder(root)!=standard+"-MG")throw new Exception("RE conflict");
+    Console.WriteLine("OK MW trailing separator, traversal rejection, RE discovery");
+}finally{temp.Delete(true);}
+
 foreach(var (first,second,expected,count) in new[]{
     ("timeout","Dostępny","Dostępny",2),
     ("network","network",Shard.Unknown,2),

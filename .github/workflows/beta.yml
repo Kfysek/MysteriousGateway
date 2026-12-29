@@ -1,6 +1,10 @@
 name: Publikuj betę
 on:
   workflow_dispatch:
+  # One-time release from the tested 0.6.0 revision.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta.yml']
 
 permissions:
   contents: read
@@ -11,11 +15,16 @@ concurrency:
 
 jobs:
   lite:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.before == '9b8d3d32b060788fb0096177613db848686c6db6' &&
+        github.event.head_commit.message == 'Release v0.6.0-beta'))
     uses: ./.github/workflows/lite.yml
 
   publish:
     needs: lite
+    if: github.event_name == 'workflow_dispatch' || needs.lite.outputs.version == '0.6.0'
     runs-on: windows-latest
     timeout-minutes: 10
     permissions:

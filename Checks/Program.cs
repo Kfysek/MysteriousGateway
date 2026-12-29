@@ -2,9 +2,80 @@ using MysteriousGateway;
 using System.Net;
 using System.Text.Json;
 
+if(args is ["mock-client"]){
+    Thread.Sleep(350);
+    File.WriteAllText("settings.json","""{"auto_login":true,"other":42}""");
+    return;
+}
+if(args is ["cleanup-test",var mode]){
+    using var child=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){
+        ArgumentList={"mock-client"},UseShellExecute=false,CreateNoWindow=true
+    })!;
+    var worker=AutoLoginCleanup.Watch(child,Environment.CurrentDirectory,Console.WriteLine);
+    if(mode=="client-first"){ child.WaitForExit(); worker.Join(); }
+    return;
+}
+if(args is ["test-autologin"]){
+    var scratch=Directory.CreateTempSubdirectory("MG-AutoLogin-");
+    try{
+        var file=Path.Combine(scratch.FullName,"settings.json");
+        foreach(var order in new[]{"client-first","gateway-first"}){
+            File.Delete(file);
+            using var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){
+                ArgumentList={"cleanup-test",order},WorkingDirectory=scratch.FullName,UseShellExecute=false
+            })!;
+            if(!process.WaitForExit(10000)||process.ExitCode!=0)throw new Exception(order);
+            using var json=JsonDocument.Parse(File.ReadAllText(file));
+            if(json.RootElement.GetProperty("auto_login").GetBoolean()||json.RootElement.GetProperty("other").GetInt32()!=42)
+                throw new Exception(order);
+            Console.WriteLine("OK "+order);
+        }
+        foreach(var sample in new[]{"""{"auto_login":false}""","""{"other":true}""","{"}){
+            File.WriteAllText(file,sample);
+            try{AutoLoginCleanup.Disable(file);}catch(JsonException) when(sample=="{"){}
+            if(File.ReadAllText(file)!=sample)throw new Exception("unexpected rewrite");
+        }
+        Console.WriteLine("OK unchanged settings");
+    }finally{ scratch.Delete(true); }
+    return;
+}
 var temp=Directory.CreateTempSubdirectory("MG-Paths-");
 try{
     var root=Path.Combine(temp.FullName,"UOMW");
+    if(Environment.GetEnvironmentVariable("MG_TEST_LAUNCHER_ZIP") is {Length:>0} officialZip){
+        var testDir=Path.Combine(temp.FullName,"OfficialLauncher");
+        LauncherPackage.Install(officialZip,testDir,default);
+        using var archive=System.IO.Compression.ZipFile.OpenRead(officialZip);
+        using var original=archive.Entries.Single(e=>e.Name==LauncherPackage.Exe).Open();
+        using var installed=File.OpenRead(Path.Combine(testDir,LauncherPackage.Exe));
+        if(!System.Security.Cryptography.SHA256.HashData(original).SequenceEqual(System.Security.Cryptography.SHA256.HashData(installed)))
+            throw new Exception("Launcher contents changed");
+        Console.WriteLine($"OK official launcher extracted and verified ({installed.Length} bytes)");
+    }
+    var launcherZip=Path.Combine(temp.FullName,"launcher.zip");
+    var destination=Path.Combine(temp.FullName,"ClassicUOLauncher");
+    foreach(var prefix in new[]{"","win-x64/","../"}){
+        File.Delete(launcherZip);
+        using(var archive=System.IO.Compression.ZipFile.Open(launcherZip,System.IO.Compression.ZipArchiveMode.Create)){
+            using var stream=archive.CreateEntry(prefix+LauncherPackage.Exe).Open();
+            stream.Write("MZtest"u8);
+        }
+        if(prefix=="../"){
+            try{LauncherPackage.Install(launcherZip,destination,default);throw new Exception("Unsafe zip accepted");}
+            catch(IOException){}
+            catch(InvalidDataException){}
+            if(File.Exists(Path.Combine(temp.FullName,LauncherPackage.Exe)))throw new Exception("Escaped staging");
+            continue;
+        }
+        LauncherPackage.Install(launcherZip,destination,default);
+        var launcher=Path.Combine(destination,LauncherPackage.Exe);
+        if(File.ReadAllText(launcher)!="MZtest")throw new Exception("Launcher extraction");
+        File.WriteAllText(launcher,"existing");
+        try{LauncherPackage.Install(launcherZip,destination,default);throw new Exception("Replaced launcher");}
+        catch(IOException){}
+        if(File.ReadAllText(launcher)!="existing")throw new Exception("Lost launcher");
+        Directory.Delete(destination,true);
+    }
     foreach(var folder in new[]{root,root+"\\",root+"/"}){
         if(InstallPaths.ArchiveFile(folder,"map1.mul")!=Path.Combine(root,"map1.mul"))
             throw new Exception("Path normalization");

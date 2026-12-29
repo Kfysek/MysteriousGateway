@@ -6,8 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+     <Compile Include="../AutoLoginCleanup.cs" />
     <Compile Include="../Shard.cs" />
     <Compile Include="../InstallPaths.cs" />
+    <Compile Include="../LauncherPackage.cs" />
     <Compile Include="../RazorPackage.cs" />
   </ItemGroup>
 </Project>

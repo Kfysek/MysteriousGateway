@@ -31,8 +31,15 @@
 <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="PartText" Foreground="#68DCC6"/><TextBlock x:Name="PartName" TextTrimming="CharacterEllipsis"/></DockPanel>
 <ProgressBar x:Name="Part" Foreground="#1AC7AD"/>
 <TextBlock x:Name="Result" FontSize="13" Foreground="#D9C6AC" Height="41" TextWrapping="Wrap"/>
-<DockPanel><CheckBox x:Name="Plugin" VerticalAlignment="Center" Foreground="#EFDDBE" Content="Uruchom z Razor Enhanced"/></DockPanel>
-<Button x:Name="Play" IsEnabled="False" Click="Launch" Margin="0,16,0,9" Height="62" FontSize="24" FontFamily="Georgia" BorderBrush="#ECC178" Content="◆    G R A J    ◆"><Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#19675B"/><GradientStop Color="#0B3633" Offset=".60"/><GradientStop Color="#071D1E" Offset="1"/></LinearGradientBrush></Button.Background></Button>
+<DockPanel>
+<Button DockPanel.Dock="Right" x:Name="WatchButton" IsEnabled="False" Click="StartWatch" FontSize="12" Padding="10,5" ToolTip="Automatyczne logowanie i wznawianie gry">Graj z nadzorem</Button>
+<CheckBox x:Name="Plugin" VerticalAlignment="Center" Foreground="#EFDDBE" Content="Uruchom z Razor Enhanced"/></DockPanel>
+<Grid Margin="0,10,0,9" Height="62">
+<Button x:Name="CancelWatch" Visibility="Collapsed" Click="StopWatch" FontSize="22" FontFamily="Georgia" Foreground="#FFF1DE" BorderBrush="#F09A77" Content="Anuluj nadzór">
+<Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#B6352F"/><GradientStop Color="#821D20" Offset="0.55"/><GradientStop Color="#491013" Offset="1"/></LinearGradientBrush></Button.Background>
+</Button>
+<Button x:Name="Play" IsEnabled="False" Click="Launch" Height="62" FontSize="24" FontFamily="Georgia" BorderBrush="#ECC178" Content="◆    G R A J    ◆"><Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#19675B"/><GradientStop Color="#0B3633" Offset=".60"/><GradientStop Color="#071D1E" Offset="1"/></LinearGradientBrush></Button.Background></Button>
+</Grid>
 <TextBlock x:Name="Reason" TextWrapping="Wrap" TextAlignment="Center" Foreground="#CFB690" FontSize="13"/>
 </StackPanel>
 <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="#624328" Background="#77000000"><Grid><StackPanel VerticalAlignment="Center"><TextBlock TextAlignment="Center" Foreground="#DCB171" FontSize="12" x:Name="Footer" Text="Mysterious Gateway   ◆   Nieoficjalny launcher Mysterious World   ◆   v"/><TextBlock TextAlignment="Center" Foreground="#AF9D90" FontSize="11" Margin="0,4,0,0" Text="Ultima Online is a trademark of Electronic Arts Inc.   Copyright © Electronic Arts Inc. All rights reserved."/></StackPanel></Grid></Border>

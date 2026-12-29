@@ -48,10 +48,16 @@ public partial class MainWindow : Window
         };
 #endif
         Closing+=(_,e)=>{if(setup!=null){e.Cancel=true;setup.Cancel();Result.Text="Anulowanie instalacji…";}};
-        Closed+=(_,_)=>timer.Stop();
+        Closed+=(_,_)=>{timer.Stop();watch?.Cancel();};
     }
     void Gate()
     {
+        WatchButton.IsEnabled=false;
+        if(watch!=null){
+            Play.IsEnabled=Updates.IsEnabled=FolderButton.IsEnabled=InstallButton.IsEnabled=false;
+            Reason.Text=counting?"Anulowanie zatrzyma automatyczne wznowienie.":"Nadzór aktywny • jeden klient";
+            return;
+        }
         if(Recovery.Pending&&setup==null){
             Play.IsEnabled=Updates.IsEnabled=FolderButton.IsEnabled=InstallButton.IsEnabled=false;
             Reason.Text="Trwa wymiana plików. Po błędzie uruchom MG ponownie.";return;
@@ -64,7 +70,7 @@ public partial class MainWindow : Window
 
           diagnostic.Length>0?diagnostic:!fresh||!current.Available?"Start wymaga potwierdzenia dostępności serwera.":
           busy?"Trwa sprawdzanie plików.":!ready?"Wybierz folder gry lub użyj przycisku Instaluj.":"";
-        Play.IsEnabled=why.Length==0;
+        WatchButton.IsEnabled=Play.IsEnabled=why.Length==0;
         Reason.Text=Play.IsEnabled?"mw-shard.pl   •   5001":why;
     }
     Task? refreshTask;
@@ -75,6 +81,7 @@ public partial class MainWindow : Window
         polling=true;Gate();
         (current,diagnostic)=await Shard.Read(Http);
         GatewayLog.Write($"STATUS {current.State} gracze={current.Count} age={current.Age} przedStartem={launching} {diagnostic}");
+        if(!current.Available||diagnostic.Length>0)outageEpoch++;
         checkedAt=Environment.TickCount64;
         Status.Text=current.State;
         Status.Foreground=new SolidColorBrush(current.State switch {
@@ -94,7 +101,14 @@ public partial class MainWindow : Window
             b.Click+=(sender,e)=>{w.Close();action(this,e);};line.Children.Add(b);
         }
         ActionButton("Zmień folder",Folder);ActionButton("Sprawdź pliki",CheckFiles);ActionButton("Logi",Logs);
+        var launcher=new System.Windows.Controls.Button{Content="Zainstaluj oficjalny launcher ClassicUO",Margin=new Thickness(3)};
+        launcher.Click+=(_,_)=>{w.Close();InstallOfficialLauncher();};
+        w.Rows.Children.Add(launcher);
         SoundOption(w);
+        w.Rows.Height=double.NaN;
+        w.Note.Height=double.NaN;
+        w.Note.Margin=new Thickness(0,12,0,14);
+        w.SizeToContent=System.Windows.SizeToContent.Height;
         return w;
     }
     void ToolsPanel(object sender,RoutedEventArgs e)=>ToolWindow().ShowDialog();
@@ -207,7 +221,7 @@ public partial class MainWindow : Window
         if(!hidden)WindowState=WindowState.Minimized;
     }
 
-    async Task LaunchClient(Func<Task> refresh,Action<ProcessStartInfo> start)
+    async Task LaunchClient(Func<Task> refresh,Action<ProcessStartInfo> start,bool supervised=false)
     {
         if(closed||!Play.IsEnabled||launching||busy)return;
         GatewayLog.Write("GRAJ • ponowne sprawdzenie");launching=true;Gate();
@@ -220,6 +234,12 @@ public partial class MainWindow : Window
             }
             var p=new ProcessStartInfo(Client){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(Client)!};
             foreach(string a in new[]{"-ip","mw-shard.pl","-port","5001","-uopath",root,"-no_server_ping","-encryption","0","-plugins",Plugin.IsChecked==true?Razor:"","-clientversion","6.0.14.3","-reconnect","False"})p.ArgumentList.Add(a);
+            if(supervised){
+                p.ArgumentList.Add("-skiploginscreen");
+                p.ArgumentList.Add("-autologin");
+                p.ArgumentList.Add("True");
+                GatewayLog.Write("NADZÓR CUO skiploginscreen autologin=True reconnect=False");
+            }
             start(p);
         }catch(Exception ex){GatewayLog.Error("START CUO",ex);MessageBox.Show(ex.Message,"Nie udało się uruchomić CUO");}
         finally{launching=false;Gate();}

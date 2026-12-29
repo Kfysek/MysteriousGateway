@@ -99,9 +99,9 @@ public partial class MainWindow
             if(File.ReadAllText(Path.Combine(live,"client.exe"))!="oldclient"||!File.Exists(Path.Combine(live,@"EasyUO\EUOX.exe")))throw new Exception("add");
         }finally{CleanRE(dir);}
     }
-    void CapturePanel(PanelWindow w,string file){
+    void CapturePanel(PanelWindow w,string file,double scale=1){
         w.UpdateLayout();
-        var bmp=new RenderTargetBitmap((int)w.Width,(int)w.Height,96,96,PixelFormats.Pbgra32);
+        var bmp=new RenderTargetBitmap((int)Math.Ceiling(w.ActualWidth*scale),(int)Math.Ceiling(w.ActualHeight*scale),96*scale,96*scale,PixelFormats.Pbgra32);
         bmp.Render((FrameworkElement)w.Content);
         var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));
         using var output=File.Create(file);enc.Save(output);
@@ -158,6 +158,101 @@ public partial class MainWindow
         SetStatus("Dostępny");
         await LaunchClient(()=>{checkedAt-=31000;return Task.CompletedTask;},Start);
         if(checks!=2||starts!=2||launching||Play.IsEnabled)throw new Exception("launch gates");
+        SetStatus("Dostępny");
+        await LaunchClient(RefreshOnline,info=>{
+            if(!info.ArgumentList.TakeLast(5).SequenceEqual(new[]{"-reconnect","False","-skiploginscreen","-autologin","True"}))
+                throw new Exception("test flags");
+            Start(info);
+        },true);
+        foreach(var state in new[]{"Uruchamianie","Niedostępny","Brak danych"}){
+            SetStatus("Dostępny");
+            await LaunchClient(()=>{SetStatus(state);return Task.CompletedTask;},Start,true);
+        }
+        SetStatus("Dostępny");
+        await LaunchClient(RefreshOnline,info=>{
+            if(info.ArgumentList.Contains("-autologin")||info.ArgumentList.Contains("-skiploginscreen"))throw new Exception("normal flags");
+            Start(info);
+        });
+        if(starts!=4)throw new Exception("test launch gates");
+        if(SessionProbe.Rank("SDL_app","")!=2||SessionProbe.Rank("WindowsForms10","ClassicUO")!=0||SessionProbe.Rank("#32770","ClassicUO")!=0)throw new Exception("window selection");
+        var dummy=new System.Windows.Window{Title="Test postaci - ClassicUO [TEST MG]",Width=40,Height=40,ShowActivated=false,ShowInTaskbar=false,Left=-10000,Top=-10000};
+        var other=new System.Windows.Window{Title="ClassicUO - Enhanced Razor [TEST MG]",Width=40,Height=40,ShowActivated=false,ShowInTaskbar=false,Left=-10000,Top=-10000};
+        dummy.Show();other.Show();
+        using(var me=System.Diagnostics.Process.GetCurrentProcess())SessionProbe.RequestClose(me);
+        await Task.Delay(250);
+        bool correct=!dummy.IsVisible && other.IsVisible;
+        other.Close();
+        if(!correct){dummy.Close();throw new Exception("WM_CLOSE wrong target");}
+        File.WriteAllText("window-test.log","OK WM_CLOSE targeted only simulated ClassicUO");
+        var guard=new HangGuard();
+        for(int i=0;i<20;i++)guard.Sample(i*1000,1,SessionProbe.Health.NoResponse);
+        if(guard.Ready)throw new Exception("early");
+        guard.Sample(20000,1,SessionProbe.Health.NoResponse);
+        if(!guard.Ready)throw new Exception("timeout");
+        guard.Sample(21000,1,SessionProbe.Health.Dialog);
+        if(guard.Ready||guard.Window!=0)throw new Exception("dialog");
+        guard.Sample(22000,1,SessionProbe.Health.NoResponse);
+        guard.Sample(23000,2,SessionProbe.Health.NoResponse);
+        if(guard.Duration!=0)throw new Exception("window changed");
+        guard.Sample(60000,2,SessionProbe.Health.NoResponse);
+        if(guard.Duration!=0)throw new Exception("sleep");
+        guard.Sample(61000,2,SessionProbe.Health.OK);
+        if(guard.Window!=0)throw new Exception("recovered");
+        File.WriteAllText("guard.log","OK timeout, dialog, changed window, sleep, recovery");
+        var link=new LinkState();
+        if(link.Lost(false,0)||link.Lost(true,30)||link.Lost(false,1000)||link.Armed)throw new Exception("login transition");
+        link.Lost(true,2000);
+        link.Lost(true,6999);
+        if(link.Armed)throw new Exception("armed early");
+        link.Lost(true,7000);
+        if(!link.Armed||link.Lost(false,7100)||link.Lost(true,8000)||link.Lost(false,9000)||!link.Lost(false,11000))throw new Exception("disconnect");
+        if(SessionProbe.Connected(Environment.ProcessId))throw new Exception("unexpected game connection");
+        Show();
+        Status.Text="Dostępny";Status.Foreground=Brushes.LightGreen;Players.Text="Gracze online   12";
+        Job.Text="Mysterious World";PartName.Text="Pliki gry";Total.Value=Part.Value=100;
+        TotalText.Text=PartText.Text="100%";Result.Text="MW 8.0.9";
+        Plugin.IsEnabled=true;Plugin.IsChecked=true;
+        Versions.Text="ClassicUO   1.1.0.354     •     Razor Enhanced   1.0.0.17";
+        void CaptureMain(string name){
+            UpdateLayout();
+            var view=(FrameworkElement)Content;
+            var bmp=new RenderTargetBitmap((int)view.ActualWidth,(int)view.ActualHeight,96,96,PixelFormats.Pbgra32);
+            bmp.Render(view);
+            var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
+            using var file=File.Create(name);png.Save(file);
+        }
+        CaptureMain("idle.png");
+        var preview=ToolWindow();preview.Show();CapturePanel(preview,"tools-150.png",1.5);
+        if(preview.Rows.Children.Cast<UIElement>().Sum(row=>row.DesiredSize.Height)>preview.Rows.ActualHeight+1 ||
+           preview.Confirm.TranslatePoint(new System.Windows.Point(0,preview.Confirm.ActualHeight),preview).Y>preview.ActualHeight)
+            throw new InvalidOperationException("Tools panel clipped");
+        preview.Close();
+        var prompt=WatchPrompt();prompt.Show();CapturePanel(prompt,"prompt.png");
+        if(prompt.Rows.Children.Cast<FrameworkElement>().Sum(row=>row.DesiredSize.Height)>prompt.Rows.Height)throw new Exception("watch prompt clipped");
+        prompt.Close();
+        watch=new CancellationTokenSource();
+        ShowSupervision(true);
+        Gate();
+        if(Play.IsEnabled||!CancelWatch.IsEnabled||Updates.IsEnabled||InstallButton.IsEnabled||FolderButton.IsEnabled)throw new Exception("watch gate");
+        Result.Text="Utracono połączenie. Kliknij „Anuluj nadzór”, aby zatrzymać wznowienie.";
+        BeginCountdown(false);
+        await Task.Delay(2600);
+        Countdown(7400);
+        CaptureMain("countdown.png");
+        if(Total.Value>=100||Total.Value<=0||Math.Abs(Total.Value-Part.Value)>1||Play.Visibility!=Visibility.Collapsed)throw new Exception("countdown");
+        StopWatch(CancelWatch,new RoutedEventArgs());
+        if(!watch.IsCancellationRequested)throw new Exception("cancel watch");
+        watch.Dispose();watch=null;ShowSupervision(false);
+        if(Play.Visibility!=Visibility.Visible||CancelWatch.Visibility==Visibility.Visible||Total.Value!=100||Part.Value!=100)throw new Exception("countdown reset");
+        foreach(var state in new[]{"Uruchamianie","Niedostępny","Brak danych"}){
+            SetStatus(state);
+            if(AvailableNow()||WatchButton.IsEnabled)throw new Exception("blocked state");
+        }
+        SetStatus("Dostępny");
+        if(!AvailableNow()||!WatchButton.IsEnabled)throw new Exception("resume enabled");
+        checkedAt-=4000;
+        if(AvailableNow())throw new Exception("old confirmation");
+        File.WriteAllText("watch.log","OK TCP table, stable connection, interruption, cancellation, availability, expired status");
     }
     async Task Test()
     {

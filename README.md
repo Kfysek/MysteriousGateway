@@ -1,7 +1,19 @@
-# Mysterious Gateway 0.5.3 • Public Beta
+# Mysterious Gateway 0.6.0 • Public Beta
 
 Nieoficjalny launcher Mysterious World. Autor KFY. Współpraca programistyczna ChatGPT (OpenAI).
 Ultima Online is a trademark of Electronic Arts Inc. Copyright © Electronic Arts Inc. All rights reserved.
+
+## Zmiany w 0.6.0
+
+**Graj z nadzorem** to opcjonalny tryb dla jednego klienta. Przed startem zamknij pozostałe klienty i włącz Save Account w ClassicUO. Gra użyje zapisanego konta i ostatniej postaci. Jeśli jej nie znajdzie, może wybrać pierwszą. Podczas nadzoru Auto Login jest włączone. Po zamknięciu klienta MG wyłącza Auto Login, nawet jeśli wcześniej zamkniesz okno MG. Dotyczy to również osób, które miały tę opcję włączoną przed uruchomieniem gry.
+
+Po 5 sekundach stabilnego połączenia MG rozpoczyna nadzór. Po zamknięciu gry, utracie połączenia lub wylogowaniu masz 10 sekund na kliknięcie **Anuluj nadzór**. Na czas odliczania okno MG pojawia się na wierzchu. Oba paski pokazują pozostały czas. Anulowanie pozostawia otwartą grę. Jeśli chcesz zakończyć grę bez wznowienia, wyłącz nadzór przed wylogowaniem.
+
+Jeśli gra przez 10 sekund nie odpowiada, MG rozpoczyna 10-sekundowe odliczanie. Powrót sprawności przy aktywnym połączeniu przerywa odliczanie. Jeśli Windows nadal potwierdza zawieszenie, MG może wymusić zamknięcie klienta. Grozi to utratą niezapisanych ustawień. Samo okno dialogowe nie wystarcza do wymuszenia zamknięcia.
+
+MG czeka na potwierdzenie dostępności MW przed wznowieniem i ogranicza liczbę wznowień do trzech w ciągu 10 minut. Brak stabilnego połączenia przez dwie minuty od startu klienta zatrzymuje nadzór.
+
+W Narzędziach można też osobno zainstalować oficjalny launcher ClassicUO.
 
 ## Zmiany w 0.5.3
 

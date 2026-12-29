@@ -1,0 +1,61 @@
+name: Publikuj betę
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-beta
+  cancel-in-progress: false
+
+jobs:
+  lite:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/lite.yml
+
+  publish:
+    needs: lite
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.lite.outputs.version }}
+      PACKAGE: MysteriousGateway-${{ needs.lite.outputs.version }}-Lite-win-x64
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ env.PACKAGE }}
+          path: bundle
+      - name: Przygotuj ZIP i opis wydania
+        shell: pwsh
+        run: |
+          $exe = Get-Item bundle/MysteriousGateway.exe
+          if ($exe.VersionInfo.FileVersion -ne "$env:VERSION.0") { throw "Niezgodna wersja" }
+          $zip = "$env:PACKAGE.zip"
+          Compress-Archive -LiteralPath $exe.FullName -DestinationPath $zip
+          Expand-Archive $zip verify
+          if ((Get-FileHash verify/MysteriousGateway.exe).Hash -ne (Get-FileHash $exe.FullName).Hash) { throw "Błędny ZIP" }
+          $sections = (Get-Content README.md -Raw -Encoding utf8) -split '(?m)^## '
+          $notes = @($sections | Where-Object { ($_ -split '\r?\n',2)[0].Trim() -eq "Zmiany w $env:VERSION" })
+          if ($notes.Count -ne 1) { throw "Sprawdź sekcję zmian w README.md" }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          "## $($notes[0].Trim())`n`n**$zip**`n`nSHA-256 `n`n    $hash" | Set-Content notes.md -Encoding utf8
+      - name: Opublikuj wersję testową na GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:VERSION-beta"
+          $repo = $env:GITHUB_REPOSITORY
+          $head = gh api "repos/$repo/commits/main" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw "Sprawdź aktualność main" }
+          $refs = gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref'
+          if ($LASTEXITCODE -ne 0 -or $refs -contains "refs/tags/$tag") { throw "Tag już istnieje lub nie można go sprawdzić" }
+          gh release create $tag "$env:PACKAGE.zip" --repo $repo --target $env:GITHUB_SHA --prerelease --title "Mysterious Gateway $env:VERSION Public Beta" --notes-file notes.md
+          if ($LASTEXITCODE -ne 0) { throw "Nie udało się opublikować bety" }
+          gh release view $tag --repo $repo --json url --jq .url >> $env:GITHUB_STEP_SUMMARY

@@ -16,7 +16,16 @@
 <Grid.ColumnDefinitions><ColumnDefinition Width="510"/><ColumnDefinition/></Grid.ColumnDefinitions>
 <StackPanel Margin="0,28,0,0">
 <TextBlock Text="◆    M Y S T E R I O U S    W O R L D    ◆" FontFamily="Georgia" Foreground="#E1B474" HorizontalAlignment="Center"/>
-<Image Source="MG-lite.png" Height="337" Margin="0,9" RenderOptions.BitmapScalingMode="HighQuality"><Image.OpacityMask><RadialGradientBrush RadiusX=".55" RadiusY=".56"><GradientStop Color="White" Offset=".79"/><GradientStop Color="Transparent" Offset="1"/></RadialGradientBrush></Image.OpacityMask></Image>
+<Grid Height="355">
+<StackPanel x:Name="BrandPanel">
+<Image Source="MG-lite.png" Height="287" Margin="0,8" RenderOptions.BitmapScalingMode="HighQuality"><Image.OpacityMask><RadialGradientBrush RadiusX=".55" RadiusY=".56"><GradientStop Color="White" Offset=".79"/><GradientStop Color="Transparent" Offset="1"/></RadialGradientBrush></Image.OpacityMask></Image>
+<Button x:Name="MultiButton" Click="ToggleSlots" Padding="18,7" HorizontalAlignment="Center">Nadzór wielu sesji  •  1–5</Button>
+</StackPanel>
+<StackPanel x:Name="SlotPanel" Visibility="Collapsed" Margin="18,0">
+<DockPanel Height="67"><Button DockPanel.Dock="Right" Click="ToggleSlots" Padding="10,4" VerticalAlignment="Center">Ukryj</Button><Image Source="MG-lite.png" Width="83" Margin="0,2,12,2"/><TextBlock VerticalAlignment="Center" Text="SESJE   /   CLASSICUO + RE" Style="{StaticResource small}"/></DockPanel>
+<StackPanel x:Name="SlotList"/>
+</StackPanel>
+</Grid>
 <TextBlock x:Name="Versions" FontSize="13" TextAlignment="Center" Foreground="#D7C2A3"/>
 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,17"><Button x:Name="InstallButton" Click="Install" Margin="0,0,9,0">Instaluj</Button><Button x:Name="FolderButton" Click="ToolsPanel">Narzędzia</Button><Button x:Name="Updates" Click="Update" Margin="10,0">Aktualizacje</Button><Button Click="About">O programie</Button></StackPanel>
 </StackPanel>

@@ -11,15 +11,15 @@ public partial class MainWindow
     bool counting;
     Action? restoreBars;
 
-    PanelWindow WatchPrompt(){
-        var w=new PanelWindow("Graj z nadzorem",
-            "MG nie zapisuje hasła. ClassicUO może pozostawić Auto Login włączone."){Owner=this,Height=554};
+    PanelWindow WatchPrompt(int? slot=null){
+        var w=new PanelWindow(slot.HasValue ? $"Nadzór wielu sesji • Sesja {slot}" : "Graj z nadzorem",
+            slot.HasValue ? "Po wznowieniu MG wyłączy Auto Login przy zamknięciu klienta. Profil Razor Enhanced może być wspólny dla kilku sesji." : "MG nie zapisuje hasła. ClassicUO może pozostawić Auto Login włączone."){Owner=this,Height=554};
         w.Rows.Height=236;
         void Note(string label,string text){
             w.Rows.Children.Add(new TextBlock{Text=label,Foreground=Brushes.Wheat,FontWeight=FontWeights.SemiBold});
             w.Rows.Children.Add(new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,FontSize=13,Margin=new Thickness(0,3,0,12)});
         }
-        Note("Automatyczne logowanie","Włącz Save Account w ClassicUO. Nadzór obejmuje jednego klienta. Gra wybierze ostatnią postać. Jeśli jej nie znajdzie, może wybrać pierwszą.");
+        Note("Automatyczne logowanie",slot.HasValue ? "Dla każdej sesji użyj innego konta i włącz Save Account w ClassicUO. MG nie zapisuje hasła. Jeśli gra nie znajdzie ostatniej postaci, może wybrać pierwszą." : "Włącz Save Account w ClassicUO. Nadzór obejmuje jednego klienta. Gra wybierze ostatnią postać. Jeśli jej nie znajdzie, może wybrać pierwszą.");
         Note("Powrót do gry","Po rozłączeniu lub zamknięciu gry masz 10 sekund na anulowanie. MG wznowi grę po potwierdzeniu dostępności MW.");
         Note("Gdy gra się zawiesi","Po 10 s bez odpowiedzi masz jeszcze 10 s na anulowanie. MG może wymusić zamknięcie gry nawet przy aktywnym połączeniu. Możesz stracić niezapisane ustawienia.");
         var parent=(StackPanel)w.Confirm.Parent;

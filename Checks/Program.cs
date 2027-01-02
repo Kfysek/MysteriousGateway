@@ -142,6 +142,70 @@ using(var offline=new HttpClient(new Mock("network","network"))){
 }
 Console.WriteLine("OK RE digest + offline");
 
+foreach(var first in new[]{"Dostępny","Uruchamianie","Niedostępny","429","timeout","stale"}){
+    var handler=new Mock(first,"Dostępny");
+    using var client=new HttpClient(handler);
+    var (s,_)=await Shard.Startup(client,20);
+    var expected=first switch {"429"=>Shard.Unknown,"timeout" or "stale"=>"Dostępny",_=>first};
+    if(s.State!=expected||handler.Calls!=(first is "timeout" or "stale"?2:1))throw new Exception(first);
+}
+foreach(var state in new[]{"Dostępny","Uruchamianie","Niedostępny"}){
+    using var slow=new HttpClient(new SlowHome(state));
+    var (s,_)=await Shard.Startup(slow,25).WaitAsync(TimeSpan.FromSeconds(2));
+    if(s.State!=state)throw new Exception("Startup backup");
+}
+Console.WriteLine("OK slow startup, fallback, 429 and restart");
+for(int i=1;i<=5;i++){
+    var path=$"slot-{i}.json";
+    var a=SlotRules.Args(path,"root","RE",true).ToArray();
+    if(a[1]!=path||a.Last()!="True"||!a.Contains("-skiploginscreen")||SlotRules.Args(path,"root","RE",false).Last()!="False")throw new Exception("slot flags");
+}
+if(SlotRules.Match([""],["A"])!="A"||SlotRules.Match(["A"],["B"])!=""||SlotRules.Match(["A","B"],["A"])!="")throw new Exception("ambiguous");
+Console.WriteLine("OK five profiles, RE fallback and ambiguous names");
+
+foreach(bool hidden in new[]{true,false})
+foreach(bool supervised in new[]{true,false}){
+    if(Shard.IntervalMs(false,supervised,hidden)!=15000||
+       Shard.IntervalMs(true,supervised,hidden)!=(supervised?60000:hidden?90000:30000))
+        throw new Exception("status interval");
+}
+Console.WriteLine("OK MW status refresh 15/30/60/90 s");
+var slotOrder=new SlotOrder();
+foreach(var id in new[]{5,2,4,1,3})slotOrder.Add(id,1000+id*110);
+slotOrder.Remove(2);
+foreach(var id in new[]{1,3,4,5}){
+    if(!slotOrder.First(id)||Enumerable.Range(1,5).Count(slotOrder.First)!=1)throw new Exception("slotOrder");
+    slotOrder.Remove(id);
+}
+if(slotOrder.Pending)throw new Exception("blocked");
+slotOrder.Add(5,0);slotOrder.Add(1,2000);
+if(!slotOrder.First(5))throw new Exception("late session");
+Console.WriteLine("OK five simultaneous losses, cancellation and staggered losses");
+
+if(!MwIPv4.IsMW("mw-shard.pl")||!MwIPv4.IsMW("WWW.MW-SHARD.PL")||MwIPv4.IsMW("mw-shard.pl.example")||MwIPv4.IsMW("github.com"))throw new Exception("host filter");
+using(var standard=new Mock("ok","ok"))
+using(var client=new HttpClient(new MwIPv4(standard,DecompressionMethods.None,Console.WriteLine))){
+    await client.GetAsync("https://raw.githubusercontent.com/example");
+    if(standard.Calls!=1)throw new Exception("standard routing");
+}
+using(var listener=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0)){
+    listener.Start();
+    var endpoint=new DnsEndPoint("mw-shard.pl",((IPEndPoint)listener.LocalEndpoint).Port);
+    using var timeout=new CancellationTokenSource(3000);
+    using var stream=await MwIPv4.Connect(endpoint,42,Console.WriteLine,timeout.Token,(host,family,token)=>{
+        if(family!=System.Net.Sockets.AddressFamily.InterNetwork)throw new Exception("family");
+        return Task.FromResult(new[]{IPAddress.IPv6Loopback,IPAddress.Loopback});
+    });
+    using var peer=await listener.AcceptTcpClientAsync(timeout.Token);
+    if(peer.Client.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork)throw new Exception("IPv4");
+    Console.WriteLine("OK IPv4 loopback + separate GitHub routing");
+}
+sealed class SlowHome(string state):HttpMessageHandler{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken cancel){
+        if(req.RequestUri!.AbsolutePath=="/")await Task.Delay(10000,cancel);
+        return new HttpResponseMessage(HttpStatusCode.OK){RequestMessage=req,Content=new StringContent($"<tr><td>Status</td><td>{state}</td></tr>")};
+    }
+}
 sealed class Mock(string first,string second):HttpMessageHandler
 {
     internal int Calls;

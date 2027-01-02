@@ -6,7 +6,7 @@ using System.Windows;
 
 namespace MysteriousGateway;
 
-internal static class SessionProbe
+internal static partial class SessionProbe
 {
     [DllImport("iphlpapi.dll")]
     static extern uint GetExtendedTcpTable(IntPtr table,ref int size,bool sort,int family,int tableClass,uint reserved);
@@ -151,6 +151,7 @@ internal sealed class HangGuard
 internal sealed class LinkState
 {
     long? since;
+    internal double Progress(long now)=>Armed?100:since.HasValue?Math.Clamp((now-since.Value)/50d,0,100):0;
     internal bool Armed {get;private set;}
     internal bool Lost(bool connected,long now){
         if(connected==Armed){since=null;return false;}
@@ -243,6 +244,11 @@ public partial class MainWindow
                         if(last!=active){Log($"TCP={active} uzbrojony={state.Armed}");last=active;}
                         bool was=state.Armed;
                         if(state.Lost(active,Environment.TickCount64))break;
+                        if(!state.Armed){
+                            Part.Value=state.Progress(Environment.TickCount64);
+                            PartName.Text=active?"Przejmowanie nadzoru":"Oczekiwanie na połączenie";
+                            PartText.Text=$"{Part.Value:0}%";
+                        }
                         if(!was&&state.Armed){
                             Log("stabilne TCP");
                             WatchStatus("Połączenie aktywne");
@@ -302,14 +308,13 @@ public partial class MainWindow
                             positive=current.Available && Fresh && diagnostic.Length==0 && epoch==outageEpoch;
                             firstRead=false;
                         }
-                        if(polling)await Poll().WaitAsync(token);
                         await Poll().WaitAsync(token);
                         token.ThrowIfCancellationRequested();
                         bool confirmed=positive && epoch==outageEpoch && AvailableNow();
                         Log($"MW={current.State} potwierdzono={confirmed} proces={!game.HasExited}");
                         positive=AvailableNow();
                         epoch=outageEpoch;
-                        nextCheck=Age()+10000;
+                        nextCheck=Age()+Shard.RetryMs;
                         if(!confirmed){
                             WatchStatus("Oczekiwanie na dostępność MW");
                             Result.Text="Czekam na dwa potwierdzenia dostępności. Możesz anulować nadzór.";

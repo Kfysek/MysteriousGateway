@@ -9,7 +9,7 @@ internal static class AutoLoginCleanup
 {
     // Keep an independent process handle even if supervision is cancelled.
     // A foreground thread survives normal WPF shutdown without keeping the UI alive.
-    internal static Thread Watch(Process game, string directory, Action<string> log)
+    internal static Thread Watch(Process game, string directory, Action<string> log, string? slotPath=null)
     {
         Process? client = null;
         try
@@ -28,7 +28,7 @@ internal static class AutoLoginCleanup
             try
             {
                 using (client) client?.WaitForExit();
-                var path = Path.Combine(directory, "settings.json");
+                var path = slotPath ?? Path.Combine(directory, "settings.json");
                 for (int attempt = 0; ; attempt++)
                 {
                     try { log(Disable(path)); break; }

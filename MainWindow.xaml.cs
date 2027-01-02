@@ -23,12 +23,17 @@ public partial class MainWindow : Window
     long checkedAt;
     MWState? mw;
     int scanGeneration;
+    int PollInterval=>Shard.IntervalMs(current.Available&&diagnostic.Length==0,
+        watch!=null||slots.Any(s=>s.Stop!=null),hidden||WindowState==WindowState.Minimized);
+    // Allow a click during the display interval. Actual launches still require a fresh read.
+    bool DisplayCurrent=>Environment.TickCount64-checkedAt<PollInterval||polling&&current.Available;
     bool Fresh => Environment.TickCount64-checkedAt+current.Age.TotalMilliseconds<30000;
     Shard current=new("Brak danych","—");
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(1)};
     public MainWindow()
     {
         InitializeComponent();
+        BuildSlots();
         Footer.Text+=BuildInfo.Label;
         Http.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) MysteriousGateway/{BuildInfo.Number}");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -42,17 +47,23 @@ public partial class MainWindow : Window
             Detect();GatewayLog.Write($"Folder {root}");
             await Task.WhenAll(status,VerifyFiles(false));};
         timer.Tick+=async (_,_)=>{
-            Gate();
             var elapsed=Environment.TickCount64-checkedAt;
-            if(!launching && !polling && (elapsed>=Math.Max(5000,22000-current.Age.TotalMilliseconds) || (diagnostic.Contains("stary odczyt") && elapsed>=10000)))await Poll();
+            if(!launching && !polling && elapsed>=PollInterval)await Poll();
+            else Gate();
         };
 #endif
         Closing+=(_,e)=>{if(setup!=null){e.Cancel=true;setup.Cancel();Result.Text="Anulowanie instalacji…";}};
-        Closed+=(_,_)=>{timer.Stop();watch?.Cancel();};
+        Closed+=(_,_)=>{timer.Stop();watch?.Cancel();StopSlots();};
     }
     void Gate()
     {
+        GateSlots();
         WatchButton.IsEnabled=false;
+        if(slots.Any(s=>s.Stop!=null)){
+            Play.IsEnabled=Updates.IsEnabled=FolderButton.IsEnabled=InstallButton.IsEnabled=false;
+            Reason.Text="Nadzór wielu sesji • sterowanie po lewej";
+            return;
+        }
         if(watch!=null){
             Play.IsEnabled=Updates.IsEnabled=FolderButton.IsEnabled=InstallButton.IsEnabled=false;
             Reason.Text=counting?"Anulowanie zatrzyma automatyczne wznowienie.":"Nadzór aktywny • jeden klient";
@@ -62,7 +73,7 @@ public partial class MainWindow : Window
             Play.IsEnabled=Updates.IsEnabled=FolderButton.IsEnabled=InstallButton.IsEnabled=false;
             Reason.Text="Trwa wymiana plików. Po błędzie uruchom MG ponownie.";return;
         }
-        bool fresh=Fresh;
+        bool fresh=DisplayCurrent;
         InstallButton.IsEnabled=setup!=null||(!busy&&!launching);
         FolderButton.IsEnabled=!busy&&!launching;
         Updates.IsEnabled=!busy&&!launching;
@@ -73,13 +84,16 @@ public partial class MainWindow : Window
         WatchButton.IsEnabled=Play.IsEnabled=why.Length==0;
         Reason.Text=Play.IsEnabled?"mw-shard.pl   •   5001":why;
     }
+    bool firstPoll=true;
     Task? refreshTask;
     Task Poll()=>refreshTask is {IsCompleted:false}?refreshTask:refreshTask=ReadStatus();
     async Task ReadStatus()
     {
 
         polling=true;Gate();
-        (current,diagnostic)=await Shard.Read(Http);
+        var initial=firstPoll;firstPoll=false;
+        using(var trace=initial?new StartupTrace():null)
+            (current,diagnostic)=initial?await Shard.Startup(Http):await Shard.Read(Http);
         GatewayLog.Write($"STATUS {current.State} gracze={current.Count} age={current.Age} przedStartem={launching} {diagnostic}");
         if(!current.Available||diagnostic.Length>0)outageEpoch++;
         checkedAt=Environment.TickCount64;

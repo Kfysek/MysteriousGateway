@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 namespace MysteriousGateway;
 public record Shard(string State, string Count)
 {
+    internal const int RetryMs=15000;
+    internal static int IntervalMs(bool available,bool supervised,bool hidden)=>
+        !available?RetryMs:supervised?60000:hidden?90000:30000;
     public TimeSpan Age {get;init;}
     public bool Available => State == "Dostępny";
     public const string Unknown="Brak danych";
@@ -44,18 +47,41 @@ public record Shard(string State, string Count)
             "Niedostepny"=>"Niedostępny", _=>Unknown},players);
     }
 
-    public static async Task<(Shard status,string detail)> Read(HttpClient http)
+    // Overlap only a slow startup request. Never race pre-login confirmations.
+    public static async Task<(Shard status,string detail)> Startup(HttpClient http,int delayMs=2200)
+    {
+        using var cancel=new CancellationTokenSource();
+        var home=Read(http,0,1,cancel.Token);
+        if(await Task.WhenAny(home,Task.Delay(delayMs))==home){
+            var first=await home;
+            if(first.status.State!=Unknown||first.detail.Contains("HTTP 429")||first.detail.Contains("HTTP 403"))return first;
+        }
+        var backup=Read(http,1,2,cancel.Token);
+        var winner=await Task.WhenAny(home,backup);
+        var answer=await winner;
+        var other=winner==home?backup:home;
+        if(answer.status.State==Unknown&&!answer.detail.Contains("HTTP 429")&&!answer.detail.Contains("HTTP 403"))
+            answer=await other;
+        else if(answer.status.Available&&other.IsCompletedSuccessfully&&
+            (other.Result.status.State!=Unknown&&!other.Result.status.Available||other.Result.detail.Contains("HTTP 429")||other.Result.detail.Contains("HTTP 403")))
+            answer=other.Result;
+        cancel.Cancel();
+        return answer;
+    }
+
+    public static Task<(Shard status,string detail)> Read(HttpClient http)=>Read(http,0,2,default);
+    static async Task<(Shard status,string detail)> Read(HttpClient http,int first,int end,CancellationToken cancel)
     {
         string error="";
-        for(int attempt=0;attempt<2;attempt++){
+        for(int attempt=first;attempt<end;attempt++){
             string path=attempt==0?"":"index.php?exec=show_download";
-            if(attempt>0)await Task.Delay(750);
+            if(attempt>first)await Task.Delay(750);
             try{
                 using var req=new HttpRequestMessage(HttpMethod.Get,"https://mw-shard.pl/"+path+(path.Contains('?')?"&":"?")+"mg_refresh="+Guid.NewGuid().ToString("N"));
                 req.Headers.CacheControl=new(){NoCache=true,NoStore=true,MaxAge=TimeSpan.Zero};
                 req.Headers.Accept.ParseAdd("text/html");
                 req.Headers.AcceptLanguage.ParseAdd("pl-PL,pl;q=0.9");
-                using var res=await http.SendAsync(req);
+                using var res=await http.SendAsync(req,cancel);
                 var uri=res.RequestMessage?.RequestUri;
                 if(uri?.Scheme!="https"||uri.Host is not ("mw-shard.pl" or "www.mw-shard.pl"))
                     return (new(Unknown,"—"),"Nieoczekiwany adres odpowiedzi MW.");

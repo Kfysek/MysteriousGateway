@@ -49,12 +49,15 @@ internal static class GatewayLog
     public static void Error(string area,Exception ex)=>Write($"ERROR {area} {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message} {ex.StackTrace}");
 }
 
-internal sealed class HttpLog(HttpMessageHandler inner):DelegatingHandler(inner)
+internal sealed class HttpLog(HttpMessageHandler inner):DelegatingHandler(
+    inner is HttpClientHandler standard ? new MwIPv4(standard,standard.AutomaticDecompression,GatewayLog.Write) : inner
+)
 {
     static long seq;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken cancel){
         long id=Interlocked.Increment(ref seq);
         var uri=req.RequestUri!;
+        req.Options.Set(MwIPv4.RequestId,id);
         var endpoint=uri.GetLeftPart(UriPartial.Path)+(uri.Query.StartsWith("?exec=show_download",StringComparison.Ordinal)?" [MW Download]":"");
         var watch=Stopwatch.StartNew();
         GatewayLog.Write($"HTTP #{id} {req.Method} {endpoint}");

@@ -1,7 +1,17 @@
-# Mysterious Gateway 0.6.0 • Public Beta
+# Mysterious Gateway 0.7.0 • Public Beta
 
 Nieoficjalny launcher Mysterious World. Autor KFY. Współpraca programistyczna ChatGPT (OpenAI).
 Ultima Online is a trademark of Electronic Arts Inc. Copyright © Electronic Arts Inc. All rights reserved.
+
+## Zmiany w 0.7.0
+
+- **Nadzór wielu sesji** obsługuje do pięciu kont ClassicUO z Razor Enhanced. Każda sesja ma własne ustawienia ClassicUO, nazwę postaci, pasek postępu i przycisk anulowania.
+- Po rozłączeniu lub zamknięciu klienta masz 10 sekund na anulowanie wznowienia. Gdy połączenie straci kilka postaci, MG poczeka na dwa potwierdzenia dostępności MW i uruchomi klientów kolejno.
+- MG łączy się ze stroną MW przez IPv4 i dostosowuje częstotliwość sprawdzania statusu do aktywności launchera.
+
+**Pierwsze uruchomienie** — wybierz „Nadzór wielu sesji”, uruchom sesję i zaloguj się na osobne konto z włączonym Save Account w ClassicUO. Poczekaj na „Nadzór aktywny”. Powtórz dla kolejnych kont. MG nie zapisuje haseł.
+
+ClassicUO może wybrać pierwszą postać, jeśli nie znajdzie ostatniej. Po wznowieniu MG wyłącza Auto Login przy zamknięciu klienta. Klienci mogą współdzielić profil Razor Enhanced. Wymuszone zamknięcie zawieszonej gry może spowodować utratę niezapisanych ustawień.
 
 ## Zmiany w 0.6.0
 
